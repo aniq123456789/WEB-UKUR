@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GeoTanah – Nota Kanun Tanah Negara &amp; Pengukuran JUPEM</title>
-<meta name="description" content="Koleksi nota ringkas Kanun Tanah Negara (Akta 828) dan pengukuran JUPEM dengan peta i-Think – untuk pelajar dan pengamal tanah, ukur dan geomatik.">
+<title>FAMILYPTUG – Nota Kanun Tanah Negara &amp; Pengukuran JUPEM</title>
+<meta name="description" content="FAMILYPTUG – koleksi nota ringkas Kanun Tanah Negara (Akta 828) dan pengukuran JUPEM dengan peta i-Think – untuk pelajar dan pengamal tanah, ukur dan geomatik.">
 <meta name="theme-color" content="#050d1a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23050d1a'/><circle cx='32' cy='32' r='18' fill='none' stroke='%2322d3ee' stroke-width='4'/><path d='M32 6v14M32 44v14M6 32h14M44 32h14' stroke='%2322d3ee' stroke-width='4'/><circle cx='32' cy='32' r='5' fill='%23fb7185'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
-   GeoTanah · tema geomatik
+   FAMILYPTUG · tema geomatik
    Gelap = "blueprint / bilik kawalan ukur"
    Terang = "kertas peta topografi"
    ========================================================= */
@@ -389,23 +389,242 @@ footer .legend i{display:inline-block;width:16px;height:0;border-top:2px solid}
 @media (max-width:480px){.cats,.maps,.refs{grid-template-columns:1fr}.lcd .txt{font-size:1.08rem}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}#survey .travdraw{stroke-dashoffset:0}#survey .bd{opacity:1}}
 @media print{.nav,.toolbar,.modal,.toTop,#topo,#tape,.ticker{display:none}}
+
+/* =========================================================
+   INTERFACE PEMBUKA · "Selamat Datang ke FAMILY PTUG"
+   Astronomi · Satelit GNSS · LiDAR · Pemetaan · Kadaster · Hidrografi
+   ========================================================= */
+body.intro-on{overflow:hidden}
+#intro{--mx:0;--my:0;--ox:50vw;--oy:60vh;position:fixed;inset:0;z-index:300;overflow:hidden;display:grid;place-items:center;padding:20px;
+  background:#02060f;color:#e3efff;font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;
+  clip-path:circle(150vmax at var(--ox) var(--oy));transition:clip-path 1.15s cubic-bezier(.75,0,.2,1)}
+#intro.out{clip-path:circle(0px at var(--ox) var(--oy))}
+#intro.out .in-card{animation:cardOut .8s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes cardOut{to{opacity:0;transform:scale(.88)}}
+@keyframes fadeI{to{opacity:1}}
+@keyframes ltr{to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+#scene .lay{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#scene .far{transform:translate(calc(var(--mx) * -6px),calc(var(--my) * -4px))}
+#scene .mid{transform:translate(calc(var(--mx) * -12px),calc(var(--my) * -7px))}
+#scene .near{transform:translate(calc(var(--mx) * -20px),calc(var(--my) * -10px))}
+/* langit & astronomi */
+#scene .st{fill:#fff;animation:tw 3s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.12}to{opacity:1}}
+#scene .cg{fill:none;stroke:rgba(125,211,252,.1);stroke-dasharray:2 6}
+#scene .cgt{font:600 10px 'JetBrains Mono',monospace;fill:rgba(125,211,252,.4);letter-spacing:1.5px}
+#scene .cons{fill:none;stroke:rgba(253,230,138,.55);stroke-width:1;stroke-dasharray:3 4}
+#scene .cstar{fill:#fde68a;filter:url(#glow)}
+#scene .shoot{stroke:url(#shootG);stroke-width:2;stroke-linecap:round;opacity:0;animation:shoot 9s 3s linear infinite}
+@keyframes shoot{0%{opacity:0;transform:translate(0,0)}1%{opacity:1}7%{opacity:0;transform:translate(420px,180px)}100%{opacity:0;transform:translate(420px,180px)}}
+/* satelit */
+#scene .orb{fill:none;stroke:rgba(56,189,248,.22);stroke-dasharray:4 8}
+#scene .sig{stroke:#a3e635;stroke-width:1.1;stroke-dasharray:3 6;opacity:.5;animation:sflow 1s linear infinite}
+@keyframes sflow{to{stroke-dashoffset:-18}}
+#scene .sblink{animation:blink 1.4s steps(2) infinite}
+/* pemetaan & LiDAR */
+#scene .mtn2{fill:#0a1a33}
+#scene .mtn{fill:url(#mtnG)}
+#scene .cl{stroke:rgba(251,191,36,.26);stroke-width:1}
+#scene .cl.x{stroke:rgba(251,191,36,.5);stroke-width:1.4}
+#scene .beam{fill:url(#beamG)}
+#scene .scan{stroke:#a3e635;stroke-width:1.2;opacity:.85}
+#scene .rotor{transform-box:fill-box;transform-origin:center;animation:rotor .12s linear infinite}
+@keyframes rotor{50%{transform:scaleX(.15)}}
+/* kadaster */
+#scene .land{fill:url(#landG)}
+#scene .lotl{fill:none;stroke:rgba(34,211,238,.55);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;animation:dl 2.2s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes dl{to{stroke-dashoffset:0}}
+#scene .lotf,#scene .bm,#scene .lotn{opacity:0;animation:fadeI .8s forwards}
+#scene .bm{fill:#fb7185;stroke:#02060f;stroke-width:1.5}
+#scene .lotn{font:600 9px 'JetBrains Mono',monospace;fill:rgba(226,239,255,.6);text-anchor:middle}
+#scene .laser{stroke:#fb7185;stroke-width:1.6;stroke-dasharray:6 6;animation:sflow .6s linear infinite}
+#scene .tsl{animation:blink 1.1s steps(2) infinite}
+#scene .rad{fill:none;stroke:#22d3ee;stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:rad 2.4s ease-out infinite}
+@keyframes rad{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.6);opacity:0}}
+/* hidrografi */
+#scene .sea{fill:url(#seaG)}
+#scene .wv{fill:none;stroke:rgba(125,211,252,.42);stroke-width:1.4}
+#scene .wvA{animation:wave 3.2s linear infinite}
+#scene .wvB{animation:wave 5s linear infinite reverse;opacity:.6}
+@keyframes wave{to{transform:translateX(-100px)}}
+#scene .bed{fill:url(#bedG)}
+#scene .fan{fill:url(#fanG)}
+#scene .mb{stroke:rgba(34,211,238,.32);stroke-width:1}
+#scene .dtm{fill:none;stroke:url(#dtmG);stroke-width:7;stroke-linecap:round}
+#scene .ping{fill:none;stroke:#22d3ee;stroke-width:2;transform-box:view-box;transform-origin:0 0;animation:ping2 2.6s ease-out infinite}
+@keyframes ping2{0%{transform:scale(.05);opacity:1}100%{transform:scale(1);opacity:0}}
+#scene .snd{font:600 10px 'JetBrains Mono',monospace;fill:rgba(125,211,252,.5)}
+#scene .bob{transform-box:fill-box;transform-origin:50% 100%;animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.6deg)}50%{transform:translateY(4px) rotate(1.6deg)}}
+#scene .gauge-l{animation:tide 6s ease-in-out infinite}
+@keyframes tide{50%{transform:translateY(-9px)}}
+/* label */
+#scene .lbl{font:700 11px 'JetBrains Mono',monospace;letter-spacing:1.6px;fill:#9fdcf0;opacity:0;animation:fadeI 1s forwards;paint-order:stroke;stroke:rgba(2,6,15,.75);stroke-width:3px}
+#scene .lbl .k{fill:#fbbf24}
+
+/* kompas berputar */
+.in-compass{position:absolute;left:50%;top:50%;width:min(880px,140vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;opacity:.5}
+.in-compass svg{width:100%;height:100%;animation:spin 160s linear infinite}
+.in-compass .t{stroke:rgba(125,211,252,.35)}.in-compass .t.b{stroke:rgba(125,211,252,.75);stroke-width:1.6}
+.in-compass text{font:600 10px 'JetBrains Mono',monospace;fill:rgba(159,220,240,.6);text-anchor:middle}
+.in-compass text.cd{fill:#fbbf24;font-size:15px;font-weight:700}
+.in-compass .r2{animation:spin 60s linear infinite reverse}
+.in-compass .r2 circle{fill:none;stroke:rgba(34,211,238,.25);stroke-dasharray:2 10}
+.in-glow{position:absolute;left:50%;top:50%;width:min(760px,120vw);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(34,211,238,.16),transparent 62%);pointer-events:none}
+
+/* HUD penjuru */
+.hud{position:absolute;z-index:3;font:600 .68rem 'JetBrains Mono',monospace;letter-spacing:1.4px;color:#9fdcf0;text-transform:uppercase;line-height:1.75;padding:14px 18px;opacity:0;animation:fadeI 1s 1.2s forwards;pointer-events:none}
+.hud b{color:#fff;font-weight:700}
+.hud:before{content:"";position:absolute;width:26px;height:26px;border:2px solid rgba(34,211,238,.75)}
+.hud.tl{top:14px;left:14px}.hud.tl:before{top:0;left:0;border-right:0;border-bottom:0}
+.hud.tr{top:14px;right:14px;text-align:right}.hud.tr:before{top:0;right:0;border-left:0;border-bottom:0}
+.hud.bl{bottom:14px;left:14px}.hud.bl:before{bottom:0;left:0;border-right:0;border-top:0}
+.hud.br{bottom:14px;right:14px;text-align:right}.hud.br:before{bottom:0;right:0;border-left:0;border-top:0}
+.hud.tl b{font-family:'Space Grotesk',sans-serif;font-size:.98rem;letter-spacing:2.5px}
+.hud .sb{display:inline-flex;margin-top:6px}.hud .sb i{width:26px;height:6px;border:1px solid #9fdcf0}.hud .sb i:nth-child(odd){background:#9fdcf0}
+
+/* kad tengah */
+.in-card{position:relative;z-index:4;width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:none;padding:28px 34px 22px;border-radius:28px;text-align:center;
+  background:linear-gradient(160deg,rgba(11,26,48,.8),rgba(4,12,24,.64));border:1px solid rgba(125,211,252,.28);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);
+  animation:cardIn 1.1s .4s cubic-bezier(.2,.8,.2,1) both}
+.in-card::-webkit-scrollbar{display:none}
+@keyframes cardIn{from{opacity:0;transform:translateY(34px) scale(.95)}to{opacity:1;transform:none}}
+.in-card:before,.in-card:after{content:"";position:absolute;width:30px;height:30px;border:2px solid #fbbf24;pointer-events:none}
+.in-card:before{top:12px;left:12px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.in-card:after{bottom:12px;right:12px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.in-emb{width:88px;height:88px;margin:0 auto 6px;display:block}
+.in-emb .o{transform-origin:46px 46px;animation:spin 12s linear infinite}
+.in-emb .o2{transform-origin:46px 46px;animation:spin 7s linear infinite reverse}
+.in-hello{margin:2px 0 0;font:600 clamp(.95rem,2.4vw,1.2rem) 'Space Grotesk',sans-serif;letter-spacing:4px;text-transform:uppercase;color:#9fdcf0}
+.in-hello span{display:inline-block;opacity:0;transform:translateY(14px);animation:ltr .5s forwards}
+.in-title{margin:8px 0 6px;font:700 clamp(2.5rem,9vw,5.1rem)/1 'Space Grotesk',sans-serif;letter-spacing:-1px;white-space:nowrap;
+  background:linear-gradient(100deg,#22d3ee 0%,#a3e635 30%,#fbbf24 50%,#22d3ee 75%,#a3e635 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 28px rgba(34,211,238,.35));
+  animation:shine 7s linear infinite,titIn 1.1s 1.3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes shine{to{background-position:-250% 0}}
+@keyframes titIn{from{opacity:0;letter-spacing:.35em;transform:scale(.92)}to{opacity:1;letter-spacing:-1px;transform:none}}
+.in-tag{margin:6px auto 12px;max-width:470px;color:#8ba3c4;font-size:.93rem;opacity:0;animation:fadeI .8s 1.7s forwards}
+.in-tag b{color:#e3efff}
+.in-lbl{font:700 .6rem 'JetBrains Mono',monospace;letter-spacing:2.4px;color:#64748b;text-transform:uppercase;margin-top:10px;opacity:0;animation:fadeI .6s forwards}
+.in-row{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:7px 0 2px}
+.in-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:.79rem;font-weight:700;background:rgba(34,211,238,.08);border:1px solid rgba(125,211,252,.25);color:#dbeafe;opacity:0;transform:translateY(10px);animation:ltr .5s forwards;transition:border-color .2s,background .2s}
+.in-chip:hover{border-color:#22d3ee;background:rgba(34,211,238,.16)}
+.in-chip.tool{background:rgba(251,191,36,.07);border-color:rgba(251,191,36,.3);color:#fde68a}
+.in-chip.tool:hover{border-color:#fbbf24;background:rgba(251,191,36,.15)}
+.in-chip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.in-status{display:inline-flex;align-items:center;gap:9px;margin:16px 0 2px;font:600 .72rem 'JetBrains Mono',monospace;color:#9fdcf0;letter-spacing:1px;padding:6px 12px;border-radius:8px;background:rgba(2,6,15,.5);border:1px solid rgba(125,211,252,.18);opacity:0;animation:fadeI .6s 1s forwards}
+.in-status .dot{width:8px;height:8px;border-radius:50%;background:#fbbf24;animation:blink 1s steps(2) infinite}
+.in-status.ok{color:#a3e635;border-color:rgba(163,230,53,.35)}
+.in-status.ok .dot{background:#a3e635;animation:none;box-shadow:0 0 10px #a3e635}
+.in-go{margin-top:14px;opacity:0;animation:fadeUp .8s 2.4s cubic-bezier(.2,.8,.2,1) forwards}
+.enter{position:relative;display:inline-flex;align-items:center;gap:14px;padding:14px 16px 14px 42px;border:0;border-radius:999px;font:700 1.12rem 'Space Grotesk',sans-serif;letter-spacing:4px;text-transform:uppercase;color:#03222a;
+  background:linear-gradient(135deg,#22d3ee,#a3e635);box-shadow:0 12px 40px rgba(34,211,238,.45);transition:transform .2s,box-shadow .2s;isolation:isolate;cursor:pointer}
+.enter:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 56px rgba(163,230,53,.5)}
+.enter:before,.enter:after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid rgba(34,211,238,.75);animation:halo 2.2s ease-out infinite;z-index:-1;pointer-events:none}
+.enter:after{animation-delay:1.1s}
+@keyframes halo{from{transform:scale(1);opacity:.9}to{transform:scale(1.25,1.7);opacity:0}}
+.enter .arr{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#03222a;color:#a3e635;font-size:1.1rem;letter-spacing:0;transition:transform .25s}
+.enter:hover .arr{transform:translateX(5px)}
+.enter:focus-visible{outline:3px solid #fde68a;outline-offset:7px}
+.in-hint{display:block;margin-top:12px;font:600 .64rem 'JetBrains Mono',monospace;letter-spacing:1.5px;color:#64748b;text-transform:uppercase}
+.in-hint kbd{font:inherit;border:1px solid #334155;border-radius:4px;padding:1px 6px;color:#9fdcf0}
+.in-foot{margin-top:14px;padding-top:11px;border-top:1px dashed rgba(125,211,252,.2);font:600 .62rem 'JetBrains Mono',monospace;letter-spacing:1.4px;color:#64748b;text-transform:uppercase}
+@media (max-width:640px){.hud.bl,.hud.br{display:none}.hud{font-size:.56rem;padding:10px 12px}.in-card{padding:24px 16px 18px}.in-hello{letter-spacing:2px}}
+@media (max-height:700px){.in-emb{width:58px;height:58px}.in-tag{display:none}}
+@media (max-height:600px){.in-lbl,.in-row.tools,.in-foot{display:none}}
+@media (prefers-reduced-motion:reduce){
+  #intro{transition:none}
+  #intro .hud,#intro .in-tag,#intro .in-chip,#intro .in-lbl,#intro .in-go,#intro .in-status,#intro .in-hello span,#intro .in-title,#intro .in-card,#scene .lbl,#scene .lotf,#scene .bm,#scene .lotn{opacity:1;transform:none}
+  #scene .lotl{stroke-dashoffset:0}
+  #scene .shoot,#scene .ping,#scene .rad{display:none}
+}
+#intro[hidden]{display:none}
+#scene .lbl{pointer-events:none}
+@media (max-aspect-ratio:1/1){
+  /* telefon: kad ringkas di atas, panorama bergerak perlahan di bawah */
+  #intro{place-items:start center;padding-top:84px}
+  .in-card{padding:20px 16px 18px;max-height:calc(100vh - 100px)}
+  .in-emb,.in-tag,.in-lbl,.in-row,.in-hint{display:none}
+  .in-status{margin-top:10px}
+  .in-go{margin:12px 0 4px}
+  #scene{width:auto;max-width:none;height:100%;aspect-ratio:16/9;right:auto;animation:pan 44s ease-in-out infinite alternate}
+  @keyframes pan{0%,6%{transform:translateX(0)}94%,100%{transform:translateX(calc(100vw - 100%))}}
+}
+@media print{#intro{display:none!important}}
 </style>
 </head>
 <body>
+<!-- ================= INTERFACE PEMBUKA ================= -->
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="inTitle" hidden>
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+  <div class="in-glow"></div>
+  <div class="in-compass" id="inCompass" aria-hidden="true"></div>
+
+  <div class="hud tl" aria-hidden="true"><b>FAMILYPTUG</b><br>Tanah · Ukur · Geomatik</div>
+  <div class="hud tr" aria-hidden="true">GNSS <b id="hSat">0</b> satelit<br>PDOP <b id="hDop">–</b></div>
+  <div class="hud bl" aria-hidden="true">Skala ilustrasi<br><span class="sb"><i></i><i></i><i></i><i></i></span></div>
+  <div class="hud br" aria-hidden="true">U <b id="hN">–</b><br>T <b id="hE">–</b></div>
+
+  <div class="in-card">
+    <svg class="in-emb" viewBox="0 0 92 92" aria-hidden="true">
+      <circle cx="46" cy="46" r="42" fill="#06142a" stroke="rgba(125,211,252,.35)"/>
+      <g class="o"><circle cx="46" cy="46" r="36" fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-dasharray="4 5"/><circle cx="46" cy="10" r="4.2" fill="#a3e635"/></g>
+      <g class="o2"><circle cx="46" cy="46" r="26" fill="none" stroke="rgba(251,191,36,.6)" stroke-width="1.2" stroke-dasharray="2 5"/><circle cx="72" cy="46" r="3" fill="#fbbf24"/></g>
+      <path d="M46 22v14M46 56v14M22 46h14M56 46h14" stroke="#e3efff" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M46 36l8.7 15H37.3z" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/><circle cx="46" cy="46" r="3" fill="#fb7185"/>
+    </svg>
+    <h2 id="inTitle" style="margin:0" aria-label="Selamat Datang ke FAMILY PTUG">
+      <span class="in-hello" id="inHello" style="display:block" aria-hidden="true">Selamat Datang ke</span>
+      <span class="in-title" style="display:block" aria-hidden="true">FAMILY PTUG</span>
+    </h2>
+    <p class="in-tag">Dari <b>bintang di langit</b> hingga ke <b>dasar laut</b> – nota tanah, ukur dan geomatik dalam satu tempat.</p>
+    <div class="in-lbl" style="animation-delay:1.6s">Bidang</div>
+    <div class="in-row">
+      <span class="in-chip"><svg viewBox="0 0 24 24"><path d="M2 9c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 15c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 20c3-3 5-3 8 0s5 3 8 0"/></svg>Hidrografi</span>
+      <span class="in-chip"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>Astronomi</span>
+      <span class="in-chip"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Pemetaan</span>
+      <span class="in-chip"><svg viewBox="0 0 24 24"><path d="M4 5l9-1 7 4-2 11-12 1zM13 4l-2 15M5 12l14 1"/></svg>Kadaster</span>
+    </div>
+    <div class="in-lbl" style="animation-delay:1.9s">Peralatan</div>
+    <div class="in-row tools">
+      <span class="in-chip tool"><svg viewBox="0 0 24 24"><path d="M7 9c0-3 2-4 5-4s5 1 5 4zM12 9v4M12 13l-6 8M12 13l6 8M12 13v8"/></svg>GNSS</span>
+      <span class="in-chip tool"><svg viewBox="0 0 24 24"><path d="M3 14h18l-3 5H6zM8 14V9h6l3 5M11 9V4"/></svg>Bot Ukur</span>
+      <span class="in-chip tool"><svg viewBox="0 0 24 24"><path d="M9 9h6v6H9zM2 9h5v6H2zM17 9h5v6h-5zM7 12h2M15 12h2M12 15v4M9 20c2-2 4-2 6 0"/></svg>Satelit</span>
+      <span class="in-chip tool"><svg viewBox="0 0 24 24"><path d="M8 3h8v9H8zM12 12v2M12 14l-6 7M12 14l6 7M16 7h4"/><circle cx="12" cy="7.5" r="2"/></svg>Total Station</span>
+      <span class="in-chip tool"><svg viewBox="0 0 24 24"><path d="M9 5h6v4H9zM3 4h5M16 4h5M12 9L5 20M12 9l7 11M12 9v11"/></svg>LiDAR</span>
+    </div>
+    <div class="in-status" id="inStatus"><span class="dot"></span><span id="inStatusT">Mencari satelit…</span></div>
+    <div class="in-go">
+      <button class="enter" id="enterBtn" type="button">Masuk <span class="arr" aria-hidden="true">→</span></button>
+      <span class="in-hint">atau tekan <kbd>Enter</kbd></span>
+    </div>
+  </div>
+</div>
+<script>
+/* Papar interface pembuka dahulu, kecuali jika pautan terus ke sesuatu nota/bahagian (cth. #n=...) */
+if (!location.hash || location.hash === "#utama") {
+  document.getElementById("intro").hidden = false;
+  document.body.classList.add("intro-on");
+}
+</script>
 <svg id="topo" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1600 1000"></svg>
 <div id="tape"></div>
 
 <!-- ================= NAV ================= -->
 <header class="nav">
   <div class="wrap">
-    <a class="logo" href="#utama" aria-label="GeoTanah – laman utama">
+    <a class="logo" href="#utama" aria-label="FAMILYPTUG – laman utama">
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <rect width="40" height="40" rx="11" fill="var(--panel2)" stroke="var(--line2)"/>
         <g class="ring"><circle cx="20" cy="20" r="12.5" fill="none" stroke="var(--brand)" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="20" cy="7.5" r="2.4" fill="var(--lime)"/></g>
         <path d="M20 11v5M20 24v5M11 20h5M24 20h5" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>
         <circle cx="20" cy="20" r="2.6" fill="var(--red)"/>
       </svg>
-      <span>GeoTanah<small>Tanah · Ukur · Geomatik</small></span>
+      <span>FAMILYPTUG<small>Tanah · Ukur · Geomatik</small></span>
     </a>
     <nav class="links" id="links">
       <a href="#aliran">Aliran</a>
@@ -583,7 +802,8 @@ footer .legend i{display:inline-block;width:16px;height:0;border-top:2px solid}
 <footer>
   <div class="wrap">
     <div>
-      <b class="logo" style="font-size:1rem">GeoTanah</b>
+      <b class="logo" style="font-size:1rem">FAMILYPTUG</b>
+      <p><a href="#utama" id="showIntro">↺ Lihat semula halaman pembuka</a></p>
       <p>Nota ini ialah ringkasan pembelajaran berdasarkan Kanun Tanah Negara (Semakan 2020) [Akta 828], Pekeliling Ketua Pengarah Ukur dan Pemetaan (JUPEM) dan Pekeliling KPTG. Ia bukan nasihat undang-undang.</p>
       <div class="legend">
         <span><i style="border-color:var(--brand)"></i>Sempadan lot</span>
@@ -756,10 +976,19 @@ svg.addEventListener("mouseleave", () => tip.classList.remove("show"));
 const nTopik = D.notes.filter(n => n.kind === "topik").length;
 const nPages = D.notes.reduce((a, n) => a + n.pages, 0);
 $("#stats").innerHTML = [[D.notes.length, "Nota PDF"], [nTopik, "Topik"], [D.cats.length, "Kategori"], [nPages, "Halaman"]]
-  .map(([b, s]) => `<div class="stat"><b data-to="${b}">${reduced ? b : 0}</b><span>${s}</span></div>`).join("");
-if (!reduced) document.querySelectorAll(".stat b").forEach(el => {
-  const to = +el.dataset.to, t0 = performance.now();
-  (function step(now){ const k = Math.min(1, (now - t0)/1400), e = 1 - Math.pow(1-k, 3); el.textContent = Math.round(to*e); if (k < 1) requestAnimationFrame(step); })(t0);
+  .map(([b, s]) => `<div class="stat"><b data-to="${b}">${b}</b><span>${s}</span></div>`).join("");
+function countUp(){
+  if (reduced) return;
+  document.querySelectorAll(".stat b").forEach(el => {
+    const to = +el.dataset.to, t0 = performance.now();
+    (function step(now){ const k = Math.min(1, (now - t0)/1400), e = 1 - Math.pow(1-k, 3); el.textContent = Math.round(to*e); if (k < 1) requestAnimationFrame(step); })(t0);
+  });
+}
+if (!document.body.classList.contains("intro-on")) countUp();
+// apabila pengguna menekan "Masuk" pada interface pembuka: mainkan semula animasi hero
+document.addEventListener("fp:enter", () => {
+  countUp();
+  document.querySelectorAll("#survey .travdraw, #survey .bd").forEach(el => { el.style.animation = "none"; el.getBoundingClientRect(); el.style.animation = ""; });
 });
 
 /* ================= ticker ================= */
@@ -969,6 +1198,215 @@ document.querySelectorAll(".reveal").forEach(el => io2.observe(el));
 
 render(); renderGloss();
 const m = location.hash.match(/^#n=([\w-]+)/); if (m) openNote(m[1]);
+})();
+</script>
+
+<!-- ================= ANIMASI INTERFACE PEMBUKA ================= -->
+<script>
+(() => {
+"use strict";
+const intro = document.getElementById("intro"), scene = document.getElementById("scene"), byId = i => document.getElementById(i);
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const f1 = n => n.toFixed(1), range = (a, b, s) => { const r = []; for (let x = a; x <= b; x += s) r.push(x); return r; };
+const line = (fn, a, b, s = 10) => "M" + range(a, b, s).map(x => `${x} ${f1(fn(x))}`).join("L");
+const bump = (x, c, w, h) => h * Math.exp(-(((x - c) / w) ** 2));
+
+/* --- bentuk muka bumi --- */
+const SEA = 640;
+const mtn  = x => 652 - bump(x, 120, 95, 185) - bump(x, 325, 85, 140) - bump(x, 540, 130, 100) - 6 * Math.sin(x / 17) - 3 * Math.sin(x / 7);
+const mtn2 = x => 640 - bump(x, 20, 160, 190) - bump(x, 430, 170, 190) - bump(x, 1240, 120, 55) - bump(x, 1540, 130, 95) - 4 * Math.sin(x / 23);
+const bed  = x => x < 720 ? 646 : 646 + 165 * (1 - Math.exp(-(((x - 720) / 230) ** 2))) + 16 * Math.sin((x - 720) / 75) * Math.min(1, (x - 720) / 300) - bump(x, 1480, 45, 28);
+
+/* --- simbol alat (titik 0,0 = tapak) --- */
+const legs = `<path d="M0 -60L-30 0M0 -60L30 0M0 -60L5 8" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><path d="M-15 -30h30" stroke="#92620a" stroke-width="2"/>`;
+const sat = s => `<g transform="scale(${s})"><g stroke="#7dd3fc" stroke-width="1"><rect x="-46" y="-9" width="30" height="18" fill="#12457c"/><rect x="16" y="-9" width="30" height="18" fill="#12457c"/><path d="M-36 -9v18M-26 -9v18M26 -9v18M36 -9v18M-46 0h30M16 0h30"/></g><path d="M-16 0h32" stroke="#cbd5e1" stroke-width="3"/><rect x="-10" y="-13" width="20" height="26" rx="3" fill="#e2e8f0"/><rect x="-10" y="-4" width="20" height="7" fill="#fbbf24"/><path d="M-8 15a8 7 0 0 0 16 0z" fill="#94a3b8"/><path d="M0 22v5" stroke="#e2e8f0" stroke-width="2"/><circle class="sblink" cy="-17" r="2.4" fill="#fb7185"/></g>`;
+const label = (x, y, d, k, t, a = "start") => `<text class="lbl" x="${x}" y="${y}" text-anchor="${a}" style="animation-delay:${d}s"><tspan class="k">${k}</tspan>${t ? " " + t : ""}</text>`;
+
+/* --- langit: bintang, grid cakerawala, Biduk menunjuk Polaris --- */
+const POL = [330, 150];
+let stars = "";
+for (let i = 0; i < 150; i++) stars += `<circle class="st" cx="${f1(rnd() * 1680 - 40)}" cy="${f1(rnd() * 560)}" r="${f1(.5 + rnd() * 1.2)}" style="animation-delay:-${f1(rnd() * 6)}s;animation-duration:${f1(2 + rnd() * 4)}s"/>`;
+const grid = [70, 150, 250, 370, 510, 670].map(r => `<circle class="cg" cx="${POL[0]}" cy="${POL[1]}" r="${r}"/>`).join("") +
+  range(0, 330, 30).map(a => { const t = a * Math.PI / 180; return `<path class="cg" d="M${f1(POL[0] + 40 * Math.cos(t))} ${f1(POL[1] + 40 * Math.sin(t))}L${f1(POL[0] + 760 * Math.cos(t))} ${f1(POL[1] + 760 * Math.sin(t))}"/>`; }).join("");
+const dip = [[40, 205], [84, 190], [118, 206], [156, 222], [164, 262], [226, 258], [232, 214]];   // Biduk
+const dipper = `<path class="cons" d="M${dip.map(p => p.join(" ")).join("L")}L${dip[3].join(" ")}"/><path class="cons" style="stroke:#a3e635" d="M${dip[6].join(" ")}L${POL.join(" ")}"/>` +
+  dip.map(p => `<circle class="cstar" cx="${p[0]}" cy="${p[1]}" r="2.8"/>`).join("") +
+  `<circle class="cstar" cx="${POL[0]}" cy="${POL[1]}" r="4.4"/><circle class="rad" cx="${POL[0]}" cy="${POL[1]}" r="9"/>`;
+
+/* --- lot kadaster dalam perspektif --- */
+const P = (u, v) => { const y = 662 + 238 * v, s = (y - 400) / 262; return [300 + (u - .5) * 720 * s, y]; };
+const U = [-.1, .15, .37, .58, .8, .98], V = [0, .28, .62, 1.05];
+const node = V.map((v, r) => U.map((u, c) => P(u + (c && c < 5 ? (rnd() - .5) * .07 : 0), v + (r && r < 3 ? (rnd() - .5) * .07 : 0))));
+let lots = "", marks = ""; const lf = ["rgba(34,211,238,.14)", "rgba(163,230,53,.12)", "rgba(251,191,36,.12)", "rgba(125,211,252,.07)"];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+  const q = [node[r][c], node[r][c + 1], node[r + 1][c + 1], node[r + 1][c]], d = "M" + q.map(p => p.map(f1).join(" ")).join("L") + "Z", dl = 1 + (r * 5 + c) * .12;
+  const cx = q.reduce((a, p) => a + p[0], 0) / 4, cy = q.reduce((a, p) => a + p[1], 0) / 4;
+  lots += `<path class="lotf" d="${d}" fill="${lf[(r * 2 + c) % 4]}" style="animation-delay:${dl + .8}s"/><path class="lotl" pathLength="1" d="${d}" style="animation-delay:${dl}s"/>` +
+    `<text class="lotn" x="${f1(cx)}" y="${f1(cy + 3)}" style="animation-delay:${dl + 1}s">Lot ${101 + r * 5 + c}</text>`;
+}
+node.forEach((row, r) => row.forEach((p, c) => marks += `<circle class="bm" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(2.8 + r * .7)}" style="animation-delay:${f1(1.6 + (r + c) * .15)}s"/>`));
+
+/* --- laut --- */
+const wave = (y, a, l) => { let d = `M560 ${y}`; for (let x = 560; x < 1800; x += l) d += `q${l / 4} ${-a} ${l / 2} 0t${l / 2} 0`; return d; };
+const soundings = [1090, 1160, 1250, 1330, 1420, 1500, 1570].map(x => `<text class="snd" x="${x}" y="${f1(bed(x) + 30)}" text-anchor="middle">${f1((bed(x) - SEA) / 10)}</text>`).join("");
+
+const GN = [78, 742], TS = [222, 772], PR = [366, 716], ts = 1.2;
+const tsEye = [TS[0], TS[1] - 86 * ts], prEye = [PR[0], PR[1] - 88];
+
+scene.innerHTML = `
+<defs>
+  <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02060f"/><stop offset=".55" stop-color="#071a36"/><stop offset="1" stop-color="#0d3a55"/></linearGradient>
+  <linearGradient id="shootG"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+  <linearGradient id="mtnG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a55"/><stop offset="1" stop-color="#0a1c30"/></linearGradient>
+  <linearGradient id="beamG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a3e635" stop-opacity=".5"/><stop offset="1" stop-color="#a3e635" stop-opacity=".04"/></linearGradient>
+  <linearGradient id="landG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2c3a"/><stop offset="1" stop-color="#061420"/></linearGradient>
+  <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b5c86"/><stop offset="1" stop-color="#04182e"/></linearGradient>
+  <linearGradient id="fanG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="190"><stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".06"/></linearGradient>
+  <linearGradient id="dtmG" gradientUnits="userSpaceOnUse" x1="0" y1="770" x2="0" y2="835"><stop offset="0" stop-color="#fb7185"/><stop offset=".35" stop-color="#fbbf24"/><stop offset=".65" stop-color="#a3e635"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+  <clipPath id="mtnC"><path d="${line(mtn, -60, 760)}L760 700L-60 700Z"/></clipPath>
+  <clipPath id="seaC"><path d="${line(bed, 720, 1660)}L1660 ${SEA}L720 ${SEA}Z"/></clipPath>
+</defs>
+<rect x="-60" y="-60" width="1720" height="1020" fill="url(#skyG)"/>
+<g class="lay far">${stars}${grid}
+  <path class="shoot" d="M900 60l70 30"/>
+  <ellipse class="orb" cx="800" cy="640" rx="960" ry="560"/><ellipse class="orb" cx="800" cy="660" rx="800" ry="420"/>
+  ${dipper}${label(POL[0] + 14, POL[1] - 12, 1.4, "POLARIS")}${label(40, 292, 1.6, "ASTRONOMI", "· azimut bintang")}
+  <g id="sigs"></g><g id="sats"></g>
+</g>
+<g class="lay mid">
+  <path class="mtn2" d="${line(mtn2, -60, 1660)}L1660 700L-60 700Z"/>
+  <path class="mtn" d="${line(mtn, -60, 760)}L760 700L-60 700Z"/>
+  <g clip-path="url(#mtnC)" fill="none">${range(0, 11, 1).map(i => `<path class="cl${i % 5 ? "" : " x"}" d="${line(x => 470 + i * 16 + 9 * Math.sin(x / 38 + i * .5) + 4 * Math.sin(x / 15), -60, 760)}"/>`).join("")}</g>
+  <g id="cloud"></g>
+  <polygon class="beam" id="beam"/><line class="scan" id="scan"/>
+  <g id="drone"><g fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"><path d="M-34 -8H34M-12 0l-6 12M12 0l6 12M-22 12H-12M12 12H22" /></g><rect x="-15" y="-13" width="30" height="13" rx="5" fill="#e2e8f0"/><circle cy="5" r="6" fill="#0f172a" stroke="#a3e635" stroke-width="2"/><path d="M-34 -8v-7M34 -8v-7" stroke="#cbd5e1" stroke-width="3"/><g fill="#7dd3fc" opacity=".8"><ellipse class="rotor" cx="-34" cy="-16" rx="19" ry="2.4"/><ellipse class="rotor" cx="34" cy="-16" rx="19" ry="2.4"/></g><circle class="sblink" cx="11" cy="-7" r="2" fill="#fb7185"/>
+    ${label(0, -28, 1.8, "LiDAR", "· dron", "middle")}</g>
+</g>
+<g class="lay near">
+  <rect class="sea" x="700" y="${SEA}" width="980" height="300"/>
+  <g clip-path="url(#seaC)"><path class="wv wvB" d="${wave(662, 5, 100)}"/><path class="wv wvB" style="opacity:.3" d="${wave(690, 4, 100)}"/></g>
+  <g id="boatG"><g id="swath"></g><g clip-path="url(#pingC)"><circle class="ping" r="150"/><circle class="ping" r="150" style="animation-delay:-1.3s"/></g></g>
+  <path class="bed" style="fill:#0a1826" d="${line(bed, 720, 1660)}L1660 960L720 960Z"/>
+  <path class="dtm" id="dtm"/>
+  ${soundings}
+  <g transform="translate(1222 ${SEA})"><path d="M0 -70V${f1(bed(1222) - SEA)}" stroke="#94a3b8" stroke-width="5"/><path d="M-9 -70h18v90h-18z" fill="#f8fafc"/>${range(-62, 12, 12).map((y, i) => `<path d="M-9 ${y}h${i % 2 ? 9 : 18}" stroke="#0f172a" stroke-width="2"/>`).join("")}<g class="gauge-l"><path d="M12 0l11 -6v12z" fill="#fb7185"/></g></g>
+  <g id="boat"><g class="bob">
+    <path d="M-6 -58V-108M-14 -96H4" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/><path d="M-16 -108a10 8 0 0 1 20 0z" fill="#fbbf24"/>
+    <path d="M-44 -26V-54H18L36 -26z" fill="#e2e8f0"/><path d="M-36 -32v-14h16v14zM-14 -32v-14h16v14zM8 -32v-14h7l9 14z" fill="#0c4a6e"/>
+    <path d="M-76 -26H86L62 12H-62z" fill="#f43f5e"/><path d="M-70 -14H78L74 -7H-67z" fill="#fff"/><path d="M36 -30h34M46 -30v-10M60 -30v-10M36 -40h32" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="-9" y="10" width="18" height="9" rx="3" fill="#22d3ee"/></g>
+    ${label(0, -126, 2.2, "HIDROGRAFI", "· bot ukur", "middle")}</g>
+  <path class="wv wvA" d="${wave(SEA + 6, 7, 100)}"/>
+  <path class="land" d="M-60 660C120 648 420 654 640 642C740 640 760 660 ${range(790, 1010, 20).map(x => `${x} ${f1(bed(x))}`).join("L")}L1010 960L-60 960Z"/>
+  ${lots}${marks}
+  ${label(338, 796, 2.6, "KADASTER", "", "middle")}
+  <g transform="translate(${GN}) scale(1.15)">${legs}<path d="M0 -60V-78" stroke="#cbd5e1" stroke-width="5"/><path d="M-20 -80h40v7h-40z" fill="#334155"/><path d="M-20 -80a20 15 0 0 1 40 0z" fill="#f1f5f9"/><circle class="rad" cy="-88" r="15"/><circle class="rad" cy="-88" r="15" style="animation-delay:1.2s"/><circle class="sblink" cx="12" cy="-76.500" r="2" fill="#a3e635"/></g>
+  ${label(GN[0], GN[1] - 134, 2, "GNSS", "", "middle")}
+  <line class="laser" x1="${tsEye[0] + 14}" y1="${tsEye[1]}" x2="${prEye[0] - 8}" y2="${prEye[1]}"/>
+  <g transform="translate(${PR})"><path d="M0 0V-80" stroke="#f8fafc" stroke-width="4"/><path d="M0 0V-12M0 -26V-40M0 -54V-68" stroke="#f43f5e" stroke-width="4"/><circle cy="-88" r="10" fill="#0f172a" stroke="#fbbf24" stroke-width="3"/><path d="M0 -94l5 9h-10z" fill="#7dd3fc"/><circle class="rad" style="stroke:#fb7185" cy="-88" r="9"/></g>
+  <g transform="translate(${TS}) scale(${ts})">${legs}<rect x="-13" y="-67" width="26" height="8" rx="2" fill="#475569"/><path d="M-17 -67v-34q0 -7 7 -7h20q7 0 7 7v34h-9v-30h-16v30z" fill="#fbbf24"/><path d="M-10 -108v-7h20v7" fill="none" stroke="#475569" stroke-width="4"/><g transform="rotate(${f1(Math.atan2(prEye[1] - tsEye[1], prEye[0] - tsEye[0]) * 180 / Math.PI)} 0 -86)"><rect x="-15" y="-93" width="30" height="14" rx="5" fill="#e2e8f0"/><circle cx="15" cy="-86" r="5" fill="#0e7490"/></g><rect x="-9" y="-75" width="18" height="7" rx="1.500" fill="#a3e635"/><circle class="tsl" cx="15" cy="-86" r="2.4" fill="#fb7185"/></g>
+  ${label(TS[0], TS[1] - 156, 2.4, "TOTAL STATION", "", "middle")}
+</g>`;
+scene.querySelector("defs").insertAdjacentHTML("beforeend", `<clipPath id="pingC"><path d="M0 0L-155 160H155Z"/></clipPath>`);
+
+/* --- satelit mengorbit --- */
+const O1 = [800, 640, 960, 560], O2 = [800, 660, 800, 420];
+const SATS = [{o: O1, p: .10, v: 1 / 95, s: .95}, {o: O1, p: .43, v: 1 / 95, s: .8}, {o: O1, p: .77, v: 1 / 95, s: .95}, {o: O2, p: .24, v: -1 / 120, s: .7}, {o: O2, p: .74, v: -1 / 120, s: .7}];
+byId("sats").innerHTML = SATS.map(s => `<g>${sat(s.s)}</g>`).join("") + `<g id="geo">${sat(1.25)}${label(0, 46, 1.8, "SATELIT", "GNSS", "middle")}</g>`;
+byId("sigs").innerHTML = SATS.map(() => `<line class="sig"/>`).join("") + `<line class="sig"/>`;
+const satEl = [...byId("sats").children], sigEl = [...byId("sigs").children];
+const setLine = (el, a, b) => { el.setAttribute("x1", f1(a[0])); el.setAttribute("y1", f1(a[1])); el.setAttribute("x2", f1(b[0])); el.setAttribute("y2", f1(b[1])); };
+
+/* --- awan titik LiDAR --- */
+const NP = 170, cloud = byId("cloud"), pts = [];
+cloud.innerHTML = `<circle r="1.700"/>`.repeat(NP);
+[...cloud.children].forEach(el => pts.push({el, t: -99}));
+const hue = y => y < 500 ? "#fb7185" : y < 550 ? "#fbbf24" : y < 600 ? "#a3e635" : "#22d3ee";
+let pi = 0;
+const drop = (x, t) => { const p = pts[pi++ % NP], y = mtn(x) + Math.random() * 26 - 1; p.t = t; p.el.setAttribute("cx", f1(x)); p.el.setAttribute("cy", f1(y)); p.el.setAttribute("fill", hue(y)); };
+
+/* --- multibeam --- */
+const NB = 13, swath = byId("swath");
+swath.innerHTML = `<polygon class="fan"/>` + `<line class="mb"/>`.repeat(NB);
+const fan = swath.firstChild, mbs = [...swath.children].slice(1);
+
+function frame(t) {
+  SATS.forEach((s, i) => {
+    const k = ((s.p + t * s.v) % 1 + 1) % 1, a = Math.PI * (1.03 + .94 * k), x = s.o[0] + s.o[2] * Math.cos(a), y = s.o[1] + s.o[3] * Math.sin(a);
+    satEl[i].setAttribute("transform", `translate(${f1(x)} ${f1(y)}) rotate(${f1((k - .5) * 50)})`);
+    setLine(sigEl[i], [x, y + 20], [GN[0], GN[1] - 105]);
+    sigEl[i].style.opacity = i % 2 ? .22 : .4 * Math.min(1, 8 * Math.min(k, 1 - k));
+  });
+  const bx = 1400 + 46 * Math.sin(t / 7), g = [1405 + 8 * Math.sin(t / 5), (innerWidth <= innerHeight ? 412 : 235) + 7 * Math.sin(t / 3)];
+  satEl[5].setAttribute("transform", `translate(${f1(g[0])} ${f1(g[1])})`);
+  setLine(sigEl[5], [g[0], g[1] + 56], [bx - 6, SEA - 146]);
+
+  const dx = 215 + 150 * Math.sin(t / 5.5), dy = 372 + 6 * Math.sin(t * 1.3), w = 48;
+  byId("drone").setAttribute("transform", `translate(${f1(dx)} ${f1(dy)}) rotate(${f1(5 * Math.cos(t / 5.5))})`);
+  byId("beam").setAttribute("points", `${f1(dx)},${f1(dy + 8)} ` + range(-w, w, 8).map(o => `${f1(dx + o)},${f1(mtn(dx + o))}`).join(" "));
+  const sx = dx + w * Math.sin(t * 7); setLine(byId("scan"), [dx, dy + 8], [sx, mtn(sx)]);
+  if (!still) { drop(sx, t); pts.forEach(p => p.el.setAttribute("opacity", Math.max(0, 1 - (t - p.t) / 4).toFixed(2))); }
+
+  byId("boat").setAttribute("transform", `translate(${f1(bx)} ${SEA})`);
+  byId("boatG").setAttribute("transform", `translate(${f1(bx)} ${SEA + 18})`);
+  const hits = mbs.map((el, i) => { const o = -115 + 230 * i / (NB - 1), y = bed(bx + o) - SEA - 18; setLine(el, [0, 0], [o, y]); el.style.opacity = .35 + .65 * Math.max(0, Math.sin(t * 5 - i * .5)); return `${f1(o)},${f1(y)}`; });
+  fan.setAttribute("points", "0,0 " + hits.join(" "));
+  byId("dtm").setAttribute("d", line(bed, Math.round(bx - 115), Math.round(bx + 115), 10));
+}
+
+/* --- kompas & huruf --- */
+let c = `<svg viewBox="-250 -250 500 500">`;
+for (let a = 0; a < 360; a += 3) c += `<line class="t${a % 30 ? "" : " b"}" x1="0" x2="0" y1="-236" y2="${a % 30 ? -229 : -222}" transform="rotate(${a})"/>`;
+for (let a = 0; a < 360; a += 30) c += `<text class="${a % 90 ? "" : "cd"}" y="-206" transform="rotate(${a})">${a % 90 ? String(a).padStart(3, "0") + "°" : ["U", "T", "S", "B"][a / 90]}</text>`;
+byId("inCompass").innerHTML = c + `<g class="r2"><circle r="192"/></g></svg>`;
+byId("inHello").innerHTML = [...byId("inHello").textContent].map((ch, i) => `<span style="animation-delay:${(.8 + i * .035).toFixed(2)}s">${ch === " " ? "&nbsp;" : ch}</span>`).join("");
+intro.querySelectorAll(".in-chip").forEach((el, i) => el.style.animationDelay = (1.6 + i * .08).toFixed(2) + "s");
+
+/* --- status & HUD (nilai ilustrasi) --- */
+let timer = 0;
+function acquire() {
+  clearInterval(timer); let n = still ? 12 : 0;
+  const st = byId("inStatus"), tx = byId("inStatusT"); st.classList.remove("ok");
+  const step = () => {
+    n = Math.min(12, n + 1); byId("hSat").textContent = n; byId("hDop").textContent = (1.1 + (12 - n) * .4).toFixed(1);
+    if (n < 12) tx.textContent = `Mencari satelit… ${n}/12`;
+    else { tx.textContent = "FIX 12/12 · Sedia untuk masuk"; st.classList.add("ok"); clearInterval(timer); }
+  };
+  step(); if (n < 12) timer = setInterval(step, 190);
+}
+const coord = (x, y) => { byId("hN").textContent = (350000 - y * 2).toFixed(1); byId("hE").textContent = (410000 + x * 2).toFixed(1); };
+intro.addEventListener("pointermove", e => {
+  coord(e.clientX, e.clientY); if (still) return;
+  intro.style.setProperty("--mx", (e.clientX / innerWidth * 2 - 1).toFixed(3)); intro.style.setProperty("--my", (e.clientY / innerHeight * 2 - 1).toFixed(3));
+});
+
+/* --- buka / masuk --- */
+let raf = 0, hideT = 0;
+const rest = () => [...document.body.children].filter(el => el !== intro && el.tagName !== "SCRIPT");
+const loop = ms => { frame(ms / 1000); raf = requestAnimationFrame(loop); };
+function openIntro() {
+  clearTimeout(hideT); cancelAnimationFrame(raf);
+  intro.hidden = false; intro.getBoundingClientRect(); intro.classList.remove("out");
+  document.body.classList.add("intro-on"); rest().forEach(el => el.inert = true);
+  acquire(); coord(innerWidth / 2, innerHeight / 2);
+  if (still) frame(3); else raf = requestAnimationFrame(loop);
+  byId("enterBtn").focus({preventScroll: true});
+}
+function enter() {
+  if (intro.classList.contains("out")) return;
+  const r = byId("enterBtn").getBoundingClientRect();
+  intro.style.setProperty("--ox", r.left + r.width / 2 + "px"); intro.style.setProperty("--oy", r.top + r.height / 2 + "px");
+  intro.getBoundingClientRect(); intro.classList.add("out");
+  rest().forEach(el => el.inert = false); document.body.classList.remove("intro-on"); scrollTo(0, 0);
+  document.dispatchEvent(new Event("fp:enter"));
+  hideT = setTimeout(() => { intro.hidden = true; cancelAnimationFrame(raf); clearInterval(timer); }, still ? 0 : 1200);
+}
+byId("enterBtn").addEventListener("click", enter);
+addEventListener("keydown", e => { if (e.key === "Enter" && !intro.hidden && !e.repeat && document.activeElement !== byId("enterBtn")) { e.preventDefault(); enter(); } });
+byId("showIntro").addEventListener("click", e => { e.preventDefault(); openIntro(); });
+if (!intro.hidden) openIntro();
 })();
 </script>
 </body>
