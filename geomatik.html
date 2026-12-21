@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geomatik — Nota Ukur</title>
+  <meta name="description" content="Nota geomatik: geodesi, datum dan sistem koordinat Malaysia, GNSS, RTK, GIS, penderiaan jauh, fotogrametri, dron dan LiDAR." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header id="pengepala"></header>
+
+  <section class="halaman-kepala">
+    <div class="bekas">
+      <div class="serbuk"><a href="index.html">Utama</a> › Geomatik</div>
+      <h1>Geomatik</h1>
+      <p>Teknologi moden pengumpulan dan pengurusan data geospatial.</p>
+    </div>
+  </section>
+
+  <div class="bekas susun-dokumen">
+    <aside class="isi-kandungan">
+      <h4>Isi Kandungan</h4>
+      <ol>
+        <li><a href="#pengenalan">Apa itu Geomatik?</a></li>
+        <li><a href="#geodesi">Geodesi &amp; Datum</a></li>
+        <li><a href="#koordinat">Sistem Koordinat Malaysia</a></li>
+        <li><a href="#gnss">GNSS</a></li>
+        <li><a href="#gis">GIS</a></li>
+        <li><a href="#penderiaan">Penderiaan Jauh</a></li>
+        <li><a href="#fotogrametri">Fotogrametri &amp; Dron</a></li>
+        <li><a href="#lidar">LiDAR &amp; Imbasan Laser</a></li>
+        <li><a href="#perisian">Perisian Popular</a></li>
+        <li><a href="#kerjaya">Kerjaya Geomatik</a></li>
+      </ol>
+    </aside>
+
+    <div class="dokumen">
+
+      <article id="pengenalan">
+        <h2>1. Apa itu Geomatik?</h2>
+        <p>Geomatik (<em>geomatics</em>) ialah disiplin yang menggabungkan ukur tanah, geodesi, kartografi, GIS,
+          penderiaan jauh dan fotogrametri untuk mengumpul, menyimpan, memproses, menganalisis dan menyampaikan
+          maklumat yang berkait dengan lokasi.</p>
+        <div class="grid grid-3">
+          <div class="kad"><h3>Perolehan</h3><p>GNSS, total station, satelit, dron, LiDAR.</p></div>
+          <div class="kad"><h3>Pemprosesan</h3><p>Pelarasan, transformasi koordinat, ortorektifikasi.</p></div>
+          <div class="kad"><h3>Penyampaian</h3><p>Peta, model 3D, dashboard web GIS.</p></div>
+        </div>
+      </article>
+
+      <article id="geodesi">
+        <h2>2. Geodesi &amp; Datum</h2>
+        <p><strong>Geodesi</strong> ialah sains yang mengkaji saiz, bentuk dan medan graviti bumi. Bumi dimodelkan sebagai:</p>
+        <ul>
+          <li><strong>Geoid</strong> — permukaan sama upaya graviti yang hampir dengan aras laut min. Rujukan untuk ketinggian ortometrik.</li>
+          <li><strong>Elipsoid</strong> — model matematik bumi (cth. GRS80, WGS84). Rujukan untuk koordinat latitud/longitud dan tinggi elipsoid.</li>
+        </ul>
+        <div class="formula">H (tinggi ortometrik) ≈ h (tinggi elipsoid GNSS) − N (ketinggian geoid)</div>
+        <p><strong>Datum</strong> ialah rujukan (asalan, orientasi dan elipsoid) untuk sistem koordinat. Datum geosentrik
+          Malaysia ialah <strong>GDM2000</strong> (Geocentric Datum of Malaysia 2000) berasaskan elipsoid GRS80, menggantikan
+          datum lama seperti <em>MRT48 (Kertau)</em> di Semenanjung dan <em>Timbalai 1948</em> di Sabah dan Sarawak.</p>
+        <div class="nota amaran">Datum dan parameter transformasi dikemas kini dari semasa ke semasa. Rujuk JUPEM untuk
+          datum dan parameter terkini sebelum melakukan transformasi untuk kerja rasmi.</div>
+      </article>
+
+      <article id="koordinat">
+        <h2>3. Sistem Koordinat di Malaysia</h2>
+        <div class="jadual-skrol">
+          <table>
+            <thead><tr><th>Sistem</th><th>Kegunaan</th><th>Catatan</th></tr></thead>
+            <tbody>
+              <tr><td>Geografi (φ, λ)</td><td>GNSS, geodesi</td><td>Latitud &amp; longitud atas elipsoid</td></tr>
+              <tr><td>Cassini-Soldner</td><td>Ukur kadaster (Semenanjung)</td><td>Asalan berbeza bagi setiap negeri</td></tr>
+              <tr><td>RSO (Rectified Skew Orthomorphic)</td><td>Pemetaan topografi</td><td>Semenanjung &amp; Borneo mempunyai unjuran RSO masing-masing</td></tr>
+              <tr><td>UTM</td><td>Pemetaan antarabangsa</td><td>Malaysia meliputi beberapa zon UTM (47N–50N)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Koordinat satah di Malaysia ditulis sebagai <strong>Utara (U / N)</strong> dan <strong>Timur (T / E)</strong> dalam meter.</p>
+        <p>Untuk semakan kod EPSG yang tepat bagi setiap unjuran, rujuk pangkalan data rasmi di
+          <a href="https://epsg.io" target="_blank" rel="noopener">epsg.io</a>.</p>
+      </article>
+
+      <article id="gnss">
+        <h2>4. GNSS (Global Navigation Satellite System)</h2>
+        <p>GNSS merangkumi buruj satelit <strong>GPS</strong> (AS), <strong>GLONASS</strong> (Rusia),
+          <strong>Galileo</strong> (EU) dan <strong>BeiDou</strong> (China). Penerima mengira kedudukan berdasarkan jarak ke
+          sekurang-kurangnya 4 satelit.</p>
+        <h3>Kaedah cerapan</h3>
+        <div class="jadual-skrol">
+          <table>
+            <thead><tr><th>Kaedah</th><th>Anggaran ketepatan</th><th>Kegunaan</th></tr></thead>
+            <tbody>
+              <tr><td>Kedudukan mutlak (telefon / navigasi)</td><td>beberapa meter</td><td>Navigasi, GIS asas</td></tr>
+              <tr><td>DGNSS</td><td>sub-meter</td><td>Pemetaan GIS, pertanian</td></tr>
+              <tr><td>Statik / Statik pantas</td><td>milimeter – sentimeter</td><td>Rangka kawalan, geodetik</td></tr>
+              <tr><td>RTK / Network RTK</td><td>sentimeter (masa nyata)</td><td>Ukur kadaster, topografi, pemancangan</td></tr>
+              <tr><td>PPP</td><td>sentimeter – desimeter</td><td>Kawasan terpencil tanpa stesen rujukan</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>MyRTKnet</h3>
+        <p>JUPEM mengendalikan rangkaian stesen rujukan GNSS berterusan (CORS) yang dikenali sebagai
+          <strong>MyRTKnet</strong>, membolehkan pengguna mendapatkan pembetulan RTK masa nyata di seluruh negara.</p>
+        <h3>Punca ralat GNSS</h3>
+        <ul>
+          <li>Ralat ionosfera dan troposfera</li>
+          <li>Pantulan berbilang (multipath) dari bangunan/air</li>
+          <li>Geometri satelit lemah (nilai <strong>PDOP</strong> tinggi)</li>
+          <li>Halangan langit — pokok, bangunan tinggi</li>
+          <li>Ralat jam satelit dan penerima</li>
+        </ul>
+        <div class="nota"><strong>Tip:</strong> Untuk RTK, pastikan penyelesaian berstatus <strong>FIXED</strong> (bukan FLOAT)
+          sebelum merekod titik.</div>
+      </article>
+
+      <article id="gis">
+        <h2>5. GIS (Sistem Maklumat Geografi)</h2>
+        <p>GIS ialah sistem untuk menangkap, menyimpan, menganalisis dan memaparkan data geospatial.</p>
+        <div class="grid grid-2">
+          <div class="kad">
+            <h3>Data Vektor</h3>
+            <p>Titik, garisan dan poligon. Contoh: lot tanah, jalan, sungai. Format: Shapefile, GeoJSON, GeoPackage, KML, DXF.</p>
+          </div>
+          <div class="kad">
+            <h3>Data Raster</h3>
+            <p>Grid piksel. Contoh: imej satelit, ortofoto, DEM. Format: GeoTIFF, JPEG2000, ECW.</p>
+          </div>
+        </div>
+        <h3>Analisis GIS biasa</h3>
+        <p>
+          <span class="tag">Buffer</span><span class="tag">Overlay / Tindih</span><span class="tag">Kesesuaian tapak</span>
+          <span class="tag">Analisis rangkaian</span><span class="tag">Interpolasi</span><span class="tag">Analisis cerun</span>
+          <span class="tag">Kawasan tadahan</span>
+        </p>
+      </article>
+
+      <article id="penderiaan">
+        <h2>6. Penderiaan Jauh (Remote Sensing)</h2>
+        <p>Penderiaan jauh ialah pemerolehan maklumat tentang objek tanpa sentuhan fizikal, menggunakan penderia pada
+          satelit, pesawat atau dron.</p>
+        <ul>
+          <li><strong>Penderia pasif</strong> — merekod tenaga matahari yang dipantulkan (cth. Landsat, Sentinel-2).</li>
+          <li><strong>Penderia aktif</strong> — memancarkan tenaga sendiri (cth. radar SAR Sentinel-1, LiDAR).</li>
+        </ul>
+        <h3>Jenis resolusi</h3>
+        <ul>
+          <li><strong>Ruang</strong> — saiz piksel di lapangan.</li>
+          <li><strong>Spektrum</strong> — bilangan dan lebar jalur gelombang.</li>
+          <li><strong>Masa</strong> — kekerapan kawasan sama dicerap semula.</li>
+          <li><strong>Radiometrik</strong> — kepekaan terhadap perbezaan tenaga (bit).</li>
+        </ul>
+        <div class="formula">NDVI = (NIR − Merah) / (NIR + Merah)    → julat −1 hingga +1, nilai tinggi = tumbuhan sihat</div>
+      </article>
+
+      <article id="fotogrametri">
+        <h2>7. Fotogrametri &amp; Dron (UAV)</h2>
+        <p>Fotogrametri ialah sains membuat ukuran daripada gambar. Dengan dron, gambar bertindih diproses untuk
+          menghasilkan <strong>ortofoto, DSM/DTM, awan titik</strong> dan model 3D.</p>
+        <h3>Parameter penting</h3>
+        <div class="formula">GSD (cm/piksel) = (Saiz piksel penderia × Ketinggian terbang) / Panjang fokus</div>
+        <ul>
+          <li>Pertindihan hadapan biasanya 70–80% dan sisi 60–70%.</li>
+          <li>Gunakan <strong>Titik Kawalan Bumi (GCP)</strong> yang diukur dengan GNSS untuk ketepatan mutlak; atau dron RTK/PPK.</li>
+          <li>Patuhi peraturan penerbangan dron <strong>CAAM</strong> (Pihak Berkuasa Penerbangan Awam Malaysia) dan dapatkan permit yang diperlukan.</li>
+        </ul>
+      </article>
+
+      <article id="lidar">
+        <h2>8. LiDAR &amp; Imbasan Laser</h2>
+        <p>LiDAR (Light Detection and Ranging) mengukur jarak menggunakan denyutan laser dan menghasilkan awan titik
+          3D yang padat. Kelebihan utama ialah keupayaan menembusi celah kanopi pokok untuk mendapatkan permukaan tanah.</p>
+        <ul>
+          <li><strong>Udara (ALS)</strong> — dari pesawat/dron; untuk pemetaan kawasan luas &amp; hutan.</li>
+          <li><strong>Darat (TLS)</strong> — pengimbas statik; untuk bangunan, warisan, loji.</li>
+          <li><strong>Bergerak (MLS)</strong> — atas kenderaan; untuk koridor jalan &amp; rel.</li>
+        </ul>
+      </article>
+
+      <article id="perisian">
+        <h2>9. Perisian Popular</h2>
+        <div class="jadual-skrol">
+          <table>
+            <thead><tr><th>Kategori</th><th>Contoh</th></tr></thead>
+            <tbody>
+              <tr><td>GIS</td><td>QGIS (percuma), ArcGIS Pro</td></tr>
+              <tr><td>CAD Ukur</td><td>AutoCAD Civil 3D, Bentley, perisian kadaster tempatan</td></tr>
+              <tr><td>Pemprosesan GNSS</td><td>Perisian pengilang (Trimble, Leica, Topcon), RTKLIB (percuma)</td></tr>
+              <tr><td>Fotogrametri</td><td>Agisoft Metashape, Pix4D, WebODM / OpenDroneMap (sumber terbuka)</td></tr>
+              <tr><td>Awan titik</td><td>CloudCompare (percuma), perisian pengilang</td></tr>
+              <tr><td>Penderiaan jauh</td><td>SNAP (ESA), Google Earth Engine, ENVI</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article id="kerjaya">
+        <h2>10. Kerjaya Geomatik</h2>
+        <div class="grid grid-3">
+          <div class="kad"><h3>Juruukur Tanah Berlesen</h3><p>Menjalankan ukur kadaster swasta; perlu lulus peperiksaan LJT.</p></div>
+          <div class="kad"><h3>Juruteknik Ukur</h3><p>Kerja lapangan, pengendalian alat dan pemprosesan data.</p></div>
+          <div class="kad"><h3>Penganalisis GIS</h3><p>Pengurusan pangkalan data spatial dan analisis.</p></div>
+          <div class="kad"><h3>Juruukur Hidrografi</h3><p>Pemetaan dasar laut, pelabuhan dan sungai.</p></div>
+          <div class="kad"><h3>Pakar Penderiaan Jauh</h3><p>Analisis imej satelit untuk alam sekitar, pertanian, bencana.</p></div>
+          <div class="kad"><h3>Juruterbang &amp; Pemproses Dron</h3><p>Pemetaan udara dan pemodelan 3D.</p></div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+
+  <footer id="kaki"></footer>
+  <script src="js/main.js"></script>
+</body>
+</html>
