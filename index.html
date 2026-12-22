@@ -98,7 +98,9 @@ mark{background:var(--mark);color:inherit}
 .deck h1 .no{color:var(--accent);margin-right:.12em}
 .dk-p{text-wrap:pretty;margin-top:11px;color:var(--mute);max-width:52ch}
 /* halaman utama: lukisan sahaja; tajuk kekal untuk pembaca skrin */
-.deck.home{height:clamp(270px,42vh,400px)}
+body.at-home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.at-home footer{margin-top:0}
+.deck.home{flex:1 0 auto;min-height:340px}
 .deck.home .wrap{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%)}
 .cap{position:absolute;right:28px;bottom:14px;max-width:min(440px,42%);background:var(--paper);border:1px solid var(--rule2);padding:5px 12px;font-size:.84rem;line-height:1.45}
 
@@ -116,7 +118,6 @@ mark{background:var(--mark);color:inherit}
 .page h2:not(:first-child){margin-top:52px}
 .say{color:var(--mute);max-width:66ch;margin:-8px 0 18px}
 .prose p{max-width:66ch;margin-bottom:13px}
-[data-page=utama]{padding-top:24px}
 
 /* indeks: petak bersempadan bersama, seperti indeks helaian peta */
 .six{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);background:var(--ink);gap:1px}
@@ -455,7 +456,7 @@ body.intro-on{overflow:hidden}
   .deck #view{position:relative;height:200px;border-bottom:1px solid var(--ink)}
   .deck{background:var(--bg);border-bottom:0}
   .deck .wrap{padding-top:0;padding-bottom:0;margin-top:-26px}
-  .deck.home{height:auto}.deck.home #view{height:230px}.deck.home+.strip{margin-top:0;border-top:0}
+  .deck.home #view{position:absolute;height:100%;border-bottom:0}.deck.home{border-bottom:1px solid var(--ink)}.deck.home+.strip{margin-top:0;border-top:0}
   .deck .tb{width:100%;min-height:0;padding:24px 22px}
   .cap{display:none}
   .strip{margin-top:20px;border-top:1px solid var(--rule)}
@@ -566,11 +567,6 @@ if (["", "#", "#/", "#utama"].includes(location.hash)) {
 <div class="strip" id="strip" hidden><div class="wrap" role="group" aria-label="Lihat bidang ukur" id="stripIn"></div></div>
 
 <main id="main">
-
-<!-- ================= HALAMAN UTAMA ================= -->
-<section class="page" data-page="utama" hidden><div class="wrap">
-  <div class="six" id="six"></div>
-</div></section>
 
 <!-- ================= 1. PENGENALAN ================= -->
 <section class="page" data-page="pengenalan" hidden><div class="wrap">
@@ -716,7 +712,7 @@ if (["", "#", "#/", "#utama"].includes(location.hash)) {
   <h2>Enam langkah menggunakan laman ini</h2>
   <ol class="how">
     <li><span class="n">1</span><div><h3>Tekan butang Masuk</h3><p>Pada halaman pembuka, tekan Masuk atau kekunci Enter. Halaman utama akan terbuka.</p></div><div class="demo" aria-hidden="true"><span class="btn pri">Masuk</span></div></li>
-    <li><span class="n">2</span><div><h3>Pilih satu features</h3><p>Halaman utama ada enam petak. Setiap satu membuka halaman sendiri. Menu di atas juga membawa ke tempat yang sama.</p></div><div class="demo" aria-hidden="true"><span class="chip">2. Tanah, Ukur &amp; Geomatik</span></div></li>
+    <li><span class="n">2</span><div><h3>Pilih satu features</h3><p>Menu di bahagian atas menyenaraikan semua features. Setiap satu membuka halaman sendiri. Di telefon, tekan ikon menu dahulu.</p></div><div class="demo" aria-hidden="true"><span class="chip">2. Tanah, Ukur &amp; Geomatik</span></div></li>
     <li><span class="n">3</span><div><h3>Pilih bahagian dan kategori</h3><p>Untuk membaca nota, buka <a href="#/tanah-ukur-geomatik">Panduan Tanah, Ukur dan Geomatik</a>. Pilih 2.1 (KTN) atau 2.2 (JUPEM). Bagi KTN, pilih pula satu daripada 8 kategori.</p></div><div class="demo" aria-hidden="true"><span class="chip">1. Kuasa dan Pentadbiran</span></div></li>
     <li><span class="n">4</span><div><h3>Baca atau muat turun nota</h3><p>Tekan Baca untuk membuka nota di skrin. Tekan PDF untuk menyimpannya dalam peranti anda.</p></div><div class="demo" aria-hidden="true"><span class="btn pri">Baca</span><span class="btn sec">PDF</span></div></li>
     <li><span class="n">5</span><div><h3>Cari terus jika sudah tahu topiknya</h3><p>Taip topik, nombor seksyen atau borang dalam <a href="#/carian">kotak carian</a>.</p></div><div class="demo" aria-hidden="true"><span class="chip">kaveat</span><span class="chip">s.124</span><span class="chip">14A</span></div></li>
@@ -949,7 +945,7 @@ function route(first){
   const chain = []; for (let u = r.up; u; u = ROUTES[u].up) chain.unshift(u);
   $("#crumb").hidden = !path;
   $("#crumb").innerHTML = [`<a href="#/">Utama</a>`, ...chain.map(u => `<a href="#/${u}">${esc(ROUTES[u].t)}</a>`), `<span aria-current="page">${esc(r.t)}</span>`].join("<span>/</span>");
-  $(".deck").classList.toggle("home", !path);
+  $(".deck").classList.toggle("home", !path); document.body.classList.toggle("at-home", !path);
   $("#dkT").innerHTML = (r.no ? `<span class="no">${r.no}</span> ` : "") + esc(r.t);
   $("#dkP").textContent = r.d; $("#strip").hidden = !!path;
   look(r.c, first === true);
@@ -971,8 +967,7 @@ function pager(path, r){
   $("#pager").innerHTML = (a !== null ? `<a href="#/${a}"><small>Kembali ke</small><b>${esc(a ? lab(a) : "Halaman utama")}</b></a>` : "") + (b ? `<a class="nx" href="#/${b}"><small>Seterusnya</small><b>${esc(lab(b))}</b></a>` : "");
 }
 
-/* ================= halaman utama & pengenalan ================= */
-$("#six").innerHTML = MAIN.map(r => cell(r)).join("");
+/* ================= pengenalan ================= */
 $("#nums").innerHTML = [["Nota PDF", D.notes.length], ["Topik", nTopik], ["Kategori KTN", D.cats.length], ["Halaman nota", nPages], ["Istilah", D.glossary.length]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("");
 const TOC = [
   ["pengenalan", "Tujuan laman web, senarai kandungan dan bidang ukur secara ringkas."],
@@ -1347,8 +1342,12 @@ function makeView(svg, full) {
     const W = svg.clientWidth || innerWidth, H = svg.clientHeight || 300, a = W / H, m = CAM[n], slim = innerWidth < 821; let h = m.h, fx = .73, fy = .5;
     if (full && slim) { const as = n === "astronomi"; h = Math.max(m.h * (as ? .95 : 1.75) / a, as ? 480 : 620); fx = .5; fy = as ? .14 : .8; }
     else if (full) { const o = OPEN[n]; h = o[1]; return [o[0] - h * a * o[2], 650 - h * o[3], h * a, h]; }
+    else if (svg.parentNode.classList.contains("home")) { // halaman utama: lukisan memenuhi skrin, bidang di tengah
+      fx = .5;
+      if (n === "semua") { h = Math.min(slim ? 640 : 1000, Math.max(560, 1500 / a)); return [(slim ? 800 : 850) - h * a * fx, 650 - h * .7, h * a, h]; }
+      h *= Math.min(1.7, Math.max(1, 3.4 / a)); if (n === "kadaster" || n === "gnss") fy = .57;
+    }
     else if (slim) fx = .5;
-    else if (svg.parentNode.classList.contains("home")) { fx = .5; if (n === "semua") return [850 - h * a * fx, m.y - h * fy, h * a, h]; } // halaman utama tiada kotak, jadi bidang di tengah
     return [m.x - h * a * fx, m.y - h * fy, h * a, h];
   };
   const put = () => svg.setAttribute("viewBox", c.map(f).join(" "));
