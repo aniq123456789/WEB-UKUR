@@ -1484,3 +1484,614 @@ D.cats.forEach((c, i) => ROUTES[`${T}/ktn/${c.id}`] = {p:"kategori", up:T + "/kt
 const MAIN = ["pengenalan", T, "pekeliling-jupem", "kanun-tanah-negara", "uji-minda", "panduan", "hubungi"];
 const cell = (r, H = "h2") => { const o = ROUTES[r]; return `<a class="f6" href="#/${r}">${o.no ? `<span class="no">${o.no}</span>` : ""}<${H}>${esc(o.t)}</${H}>${ico(o.i)}<p>${esc(o.d)}</p><span class="st">${esc(o.s)}</span></a>`; };
 
+let cur = "";
+function route(first){
+  const h = location.hash;
+  if (modal.classList.contains("open")) hideModal();
+  const mn = h.match(/^#n=([\w-]+)/);
+  let path = h.startsWith("#/") ? h.slice(2) : "", query = "";
+  if (mn) { const n = D.notes.find(x => x.id === mn[1]); path = !n ? "" : n.cat === "J" ? T + "/jupem" : n.cat === "K" ? T + "/ktn" : `${T}/ktn/${n.cat}`; }
+  if (path.includes("?")) [path, query] = path.split("?");
+  path = path.replace(/\/+$/, ""); if (!Object.hasOwn(ROUTES, path)) path = "";
+  const r = ROUTES[path]; cur = path;
+
+  document.querySelectorAll(".page").forEach(s => s.hidden = s.dataset.page !== r.p);
+  document.title = (path ? r.t + " · " : "") + "FAMILYPTUG";
+  const chain = []; for (let u = r.up; u; u = ROUTES[u].up) chain.unshift(u);
+  $("#crumb").hidden = !path;
+  $("#crumb").innerHTML = [`<a href="#/">Utama</a>`, ...chain.map(u => `<a href="#/${u}">${esc(ROUTES[u].t)}</a>`), `<span aria-current="page">${esc(r.t)}</span>`].join("<span>/</span>");
+  $(".deck").classList.toggle("home", !path); document.body.classList.toggle("at-home", !path);
+  $("#dkT").innerHTML = (r.no ? `<span class="no">${r.no}</span> ` : "") + esc(r.t);
+  $("#dkP").textContent = r.d; $("#strip").hidden = !!path;
+  look(r.c, first === true);
+  const top = path.split("/")[0];
+  document.querySelectorAll("#links a").forEach(a => { const on = a.getAttribute("href") === "#/" + top; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  menu(false);
+  if (r.p === "kategori") showCat(r.cat);
+  if (r.p === "uji") quiz.open(new URLSearchParams(query).get("topik")); else quiz.leave();
+  if (r.p === "carian") { curQ = new URLSearchParams(query).get("q") || ""; $("#q").value = curQ; curCat = "all"; render(); }
+  pager(path, r);
+  if (first !== true) { scrollTo(0, 0); $("#dkT").focus({preventScroll:true}); }
+  if (mn) openNote(mn[1]);
+}
+function pager(path, r){
+  let a = null, b = null; const lab = p => (ROUTES[p].no ? ROUTES[p].no + "  " : "") + ROUTES[p].t;
+  const seq = r.cat ? D.cats.map(c => `${T}/ktn/${c.id}`) : MAIN, i = seq.indexOf(path);
+  if (i >= 0) { a = i ? seq[i-1] : r.up || ""; b = seq[i+1] || (r.cat ? T + "/jupem" : null); }
+  else if (r.up) a = r.up; else if (path) a = "";
+  $("#pager").hidden = !path;
+  $("#pager").innerHTML = (a !== null ? `<a href="#/${a}"><small>Kembali ke</small><b>${esc(a ? lab(a) : "Halaman utama")}</b></a>` : "") + (b ? `<a class="nx" href="#/${b}"><small>Seterusnya</small><b>${esc(lab(b))}</b></a>` : "");
+}
+
+/* ================= 5. uji minda ================= */
+const quiz = (() => {
+  const box = $("#quiz"), PER = 45, KEY = "fp-uji"; // PER = saat bagi setiap soalan dalam mod peperiksaan
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const TOP = [["all", "Semua topik"], ...D.cats.map(c => [c.id, c.title]), ["J", CAT.J], ["G", "Istilah dan singkatan"]], NAME = {...Object.fromEntries(TOP), K:CAT.K};
+  let store = {}; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) {}
+
+  /* soalan istilah dijana daripada senarai istilah; istilah yang hampir sama maksud tidak dijadikan pilihan bersama */
+  const wd = s => strip(s).toLowerCase().match(/[a-z0-9]{4,}/g) || [];
+  const ALIKE = [["LPS","LPS / TOL"], ["Lucut hak","Rampasan"], ["Memorandum","Memorial","Endorsan"], ["Settlement Officer","Petempatan"], ["SPTB","CLRS"], ["Pemindahmilik","Transferor / Transferee"], ["Penerima pindahmilik","Transferor / Transferee"], ["Lien","Kaveat (Lien)"], ["Consent","KPMP"], ["Pelan PH","Pelan susun atur"], ["Hasil tanah","Rent"], ["Tenancy","Tenansi dikecualikan"], ["Subdivision","Lot pecahan","PPSS"], ["Indefeasibility","Torrens"], ["Royalti","Premium","Hasil tanah"], ["Alienation","Re-alienation"], ["Lease","Sublease"], ["PTG","PTD","JKPTG","KPTG"], ["Statutory vesting","Perintah peletakhakan"]];
+  const near = (a, b) => { if (ALIKE.some(g => g.includes(a.term) && g.includes(b.term))) return true; const x = wd(a.mean), y = wd(b.mean); return x.filter(w => y.includes(w)).length * 2 >= Math.min(x.length, y.length); };
+  const GL = D.glossary.filter(g => wd(g.mean).length && !wd(g.term).some(w => wd(g.mean).includes(w)));
+  function term(g){
+    const wrong = []; for (const o of shuf(GL)) { if (o !== g && !near(o, g) && !wrong.some(w => near(w, o))) wrong.push(o); if (wrong.length === 3) break; }
+    const fwd = Math.random() < .5, k = fwd ? "mean" : "term";
+    return {top:"G", note:D.notes.find(n => n.id === g.id), q: fwd ? `Apakah maksud “${g.term}”?` : `Istilah manakah yang bermaksud “${strip(g.mean)}”?`, a:strip(g[k]), w:wrong.map(o => strip(o[k])), why:`${g.term}: ${strip(g.mean)}.`};
+  }
+  const BANK = (typeof SOALAN !== "undefined" ? SOALAN : []).filter(x => x && x.soalan && x.jawapan && Array.isArray(x.salah) && x.salah.length)
+    .map(x => ({top:String(x.topik || String(x.nota || "K").split("-")[0]), note:D.notes.find(n => n.id === x.nota), q:x.soalan, a:x.jawapan, w:x.salah, why:x.sebab || ""}));
+  const pool = t => t === "G" ? GL : t === "all" ? BANK : BANK.filter(q => q.top === t);
+  const seen = new Map(); // soalan yang belum keluar didahulukan
+
+  let S = {t:"all", n:10, m:"latihan"}, R = null, view = "set", tick = 0;
+  const sizes = t => { const L = pool(t).length; return [...[10, 20, 30].filter(n => n < L), ...(L <= 30 ? [L] : [])]; };
+  const clock = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  const secs = () => Math.round((Date.now() - R.t0) / 1000);
+  const right = x => x.pick >= 0 && x.opts[x.pick] === x.a;
+
+  function draw(){ clearInterval(tick); box.innerHTML = view === "set" ? setup() : view === "run" ? ask() : result(); if (view === "run" && R.exam) { time(); tick = setInterval(time, 500); } }
+  // bawa kad soalan ke pandangan, kemudian beri tumpuan kepada tajuknya untuk pembaca skrin
+  function show(jump){ draw(); const h = box.querySelector("[tabindex='-1']"); if (jump) box.scrollIntoView({block:"start"}); if (h) h.focus({preventScroll:true}); }
+
+  /* --- pilihan --- */
+  function segN(){ const z = sizes(S.t); if (!z.includes(S.n)) S.n = z.filter(n => n <= S.n).pop() || z[0]; return z.map(n => `<label><input type="radio" name="n" value="${n}"${n === S.n ? " checked" : ""}>${n}</label>`).join(""); }
+  const say = () => S.m === "latihan" ? "Jawapan dan penjelasan keluar selepas setiap soalan. Tiada had masa." : `Masa ${clock(S.n * PER)} minit. Jawapan keluar selepas semua soalan dihantar.`;
+  function setup(){
+    return `<form class="qzset"><fieldset><legend>Pilih topik</legend><div class="qzt">${TOP.map(([id, t]) => `<label><input type="radio" name="t" value="${id}"${id === S.t ? " checked" : ""}><i></i><b>${esc(t)}</b><small>${pool(id).length} soalan${store[id] >= 0 ? `<span>Terbaik ${+store[id]}%</span>` : ""}</small></label>`).join("")}</div></fieldset>
+    <div class="tb qzb"><fieldset><legend>Bilangan soalan</legend><div class="seg" id="qzN">${segN()}</div></fieldset>
+    <fieldset><legend>Cara menjawab</legend><div class="seg">${[["latihan", "Latihan"], ["peperiksaan", "Peperiksaan"]].map(([v, t]) => `<label><input type="radio" name="m" value="${v}"${v === S.m ? " checked" : ""}>${t}</label>`).join("")}</div><p id="qzS">${say()}</p></fieldset>
+    <button class="btn pri" type="submit">Mula menjawab</button></div></form>`;
+  }
+  box.addEventListener("change", e => {
+    const i = e.target; if (i.name === "t") { S.t = i.value; box.querySelector("#qzN").innerHTML = segN(); } else if (i.name === "n") S.n = +i.value; else if (i.name === "m") S.m = i.value;
+    const s = box.querySelector("#qzS"); if (s) s.textContent = say();
+  });
+  box.addEventListener("submit", e => { e.preventDefault(); begin(); });
+
+  function choose(){
+    const P = shuf(pool(S.t)).sort((a, b) => (seen.get(a) || 0) - (seen.get(b) || 0)); let L = P.slice(0, S.n);
+    if (S.t === "all") { // ambil bergilir-gilir supaya setiap topik diwakili
+      const by = {}; P.forEach(q => (by[q.top] = by[q.top] || []).push(q)); const g = shuf(Object.values(by)); L = [];
+      while (L.length < S.n && g.some(x => x.length)) g.forEach(x => { if (x.length && L.length < S.n) L.push(x.shift()); });
+      L = shuf(L);
+    }
+    L.forEach(q => seen.set(q, (seen.get(q) || 0) + 1));
+    return S.t === "G" ? L.map(term) : L;
+  }
+  function begin(list, again){
+    const L = (list || choose()).map(q => ({...q, opts:shuf([q.a, ...q.w]), pick:-1}));
+    if (!L.length) return;
+    R = {L, i:0, exam:S.m === "peperiksaan", t:S.t, t0:Date.now(), again:!!again}; R.lim = L.length * PER; view = "run"; show(true);
+  }
+
+  /* --- soalan --- */
+  const YS = [30, 11, 25, 7, 33, 15, 29, 9, 22, 35, 12, 27];
+  function trav(){
+    const n = R.L.length, x = i => n > 1 ? i / (n - 1) * 100 : 50, y = i => YS[i % 12], pt = (a, b) => R.L.slice(a, b).map((_, i) => `${x(i)},${y(i)}`).join(" ");
+    return `<div class="trv" aria-hidden="true" style="--s:${n > 20 ? 9 : n > 12 ? 12 : 16}px"><svg viewBox="0 0 100 42" preserveAspectRatio="none"><polyline points="${pt(0, n)}"/><polyline class="dn" points="${pt(0, R.i + 1)}"/></svg>${R.L.map((q, i) => `<i class="${q.pick < 0 ? "" : R.exam ? "an" : right(q) ? "ok" : "no"}${i === R.i ? " now" : ""}" style="left:${x(i)}%;top:${y(i)}px"></i>`).join("")}</div>`;
+  }
+  const noteBtn = (q, c = "sec") => q.note ? `<button class="btn ${c}" type="button" data-open="${esc(q.note.id)}" aria-label="Baca nota ${esc(q.note.short)}">Baca nota</button>` : "";
+  function ask(){
+    const q = R.L[R.i], n = R.L.length, last = R.i === n - 1, done = !R.exam && q.pick >= 0;
+    const opt = (o, k) => { const me = k === q.pick, c = done ? (o === q.a ? "ok" : me ? "no" : "") : me ? "sel" : ""; return `<li><button type="button" data-k="${k}" class="${c}"${done ? " disabled" : ""}${R.exam ? ` aria-pressed="${me}"` : ""}><span class="lt">${"ABCDEFGH"[k]}</span><span>${esc(o)}</span>${done && c ? `<em>${c === "ok" ? "Jawapan betul" : "Jawapan anda"}</em>` : ""}</button></li>`; };
+    return `<div class="tb qz"><div class="qzh"><span><b>Soalan ${R.i + 1} daripada ${n}</b> &nbsp; ${esc(NAME[q.top] || "")}</span>${R.exam ? `<span class="tm" id="qzT" role="timer" aria-label="Baki masa"></span>` : ""}<button type="button" data-a="stop">Berhenti</button></div>
+    ${trav()}<h2 class="qzq" tabindex="-1">${esc(q.q)}</h2><ol class="qzo">${q.opts.map(opt).join("")}</ol>
+    <div aria-live="polite" id="qzX">${done ? `<div class="qzx"><p><b class="${right(q) ? "ok" : "no"}">${right(q) ? "Betul." : "Belum tepat."}</b> ${esc(q.why)}</p></div>` : ""}</div>
+    ${R.exam ? `<div class="qza">${R.i ? `<button class="btn sec" type="button" data-a="prev">Sebelumnya</button>` : ""}<button class="btn pri r" type="button" data-a="${last ? "send" : "next"}">${last ? "Hantar jawapan" : "Seterusnya"}</button></div>`
+      : done ? `<div class="qza">${noteBtn(q)}<button class="btn pri r" type="button" data-a="${last ? "send" : "next"}">${last ? "Lihat keputusan" : "Soalan seterusnya"}</button></div>` : ""}</div>`;
+  }
+  function pick(k){
+    const q = R.L[R.i]; if (k >= q.opts.length || (!R.exam && q.pick >= 0)) return;
+    q.pick = k; draw();
+    const b = box.querySelector(R.exam ? `[data-k="${k}"]` : ".qza .pri"); b.focus({preventScroll:true}); if (!R.exam) b.scrollIntoView({block:"nearest"});
+  }
+  function time(){
+    const left = Math.max(0, R.lim - secs()), el = box.querySelector("#qzT"); if (!left) { finish(true); return; }
+    if (el) { el.textContent = clock(left); el.classList.toggle("low", left <= 60); }
+  }
+  function send(){
+    const e = R.L.filter(q => q.pick < 0).length;
+    if (R.exam && e && !R.warn) { R.warn = true; box.querySelector("#qzX").innerHTML = `<p class="qzw">${e} soalan belum dijawab. Tekan Hantar jawapan sekali lagi untuk menghantar juga.</p>`; return; }
+    finish();
+  }
+
+  /* --- keputusan --- */
+  function finish(late){
+    R.used = Math.min(secs(), R.exam ? R.lim : Infinity); R.late = !!late; R.ok = R.L.filter(right).length; R.pct = Math.round(R.ok / R.L.length * 100); R.old = store[R.t];
+    if (!R.again && !(R.old >= R.pct)) { store[R.t] = R.pct; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (_) {} }
+    view = "res"; if (cur === "uji-minda") show(true); else draw();
+  }
+  // trabas: jurang tikaian tutup membesar mengikut bilangan jawapan yang salah
+  function plot(){
+    const n = R.L.length, bad = n - R.ok, p = R.L.map((_, i) => { const a = -Math.PI / 2 - .5 + i / n * 2 * Math.PI, r = 1 + .13 * Math.sin(i * 2.4 + 1); return [150 + 112 * r * Math.cos(a), 104 + 74 * r * Math.sin(a)]; });
+    const g = bad / n, end = [p[0][0] - 12 - 46 * g, p[0][1] - 4 - 22 * g], s = a => a.map(v => v.toFixed(1)).join(" ");
+    return `<svg viewBox="0 0 300 208" aria-hidden="true"><path class="lg" d="M${p.map(s).join("L")}Z"/><path class="leg" pathLength="1" d="M${p.map(s).join("L")}L${bad ? s(end) : s(p[0])}"/>${bad ? `<path class="gap" d="M${s(end)}L${s(p[0])}"/>` : ""}${p.map((q, i) => `<circle class="${right(R.L[i]) ? "sk" : "sn"}" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${n > 20 ? 4 : 5.5}"/>`).join("")}</svg>`;
+  }
+  const review = L => `<div class="list">${L.map(q => `<div class="rv"><span class="n">${R.L.indexOf(q) + 1}</span><div><h3>${esc(q.q)}</h3>${right(q) ? "" : `<p class="y">Jawapan anda: <span class="x">${q.pick < 0 ? "tidak dijawab" : esc(q.opts[q.pick])}</span></p>`}<p class="y">Jawapan betul: <span class="c">${esc(q.a)}</span></p>${q.why ? `<p>${esc(q.why)}</p>` : ""}</div>${noteBtn(q)}</div>`).join("")}</div>`;
+  function result(){
+    const n = R.L.length, bad = R.L.filter(q => !right(q)), good = R.L.filter(right), tops = [...new Set(R.L.map(q => q.top))].sort((a, b) => TOP.findIndex(t => t[0] === a) - TOP.findIndex(t => t[0] === b));
+    const word = R.pct >= 80 ? "Cemerlang. Teruskan dengan topik lain." : R.pct >= 60 ? "Baik. Semak soalan yang salah di bawah." : "Perlu ulang kaji. Baca nota bagi soalan yang salah, kemudian cuba lagi.";
+    const best = R.again ? "" : R.old >= 0 ? (R.pct > R.old ? ` Markah terbaik baharu, sebelum ini ${+R.old}%.` : ` Markah terbaik anda: ${+R.old}%.`) : "";
+    return `<div class="tb qzr"><div><h2 tabindex="-1" style="outline:none">Keputusan: ${esc(NAME[R.t])}${R.again ? " (ulangan)" : ""}</h2><p class="sc" style="color:var(--ink)">${R.ok}<small> / ${n}</small></p><p>${R.late ? "<b>Masa tamat.</b> " : ""}<b>${R.pct}%</b> dalam ${clock(R.used)} minit. ${word}${best}</p>
+    <div class="qza">${bad.length ? `<button class="btn pri" type="button" data-a="again">Ulang ${bad.length} soalan yang salah</button>` : ""}<button class="btn ${bad.length ? "sec" : "pri"}" type="button" data-a="new">Set soalan baharu</button><button class="btn sec" type="button" data-a="set">Tukar topik</button></div></div>
+    <figure>${plot()}<figcaption>${bad.length ? `Trabas belum tutup: ${bad.length} stesen perlu dicerap semula.` : "Trabas tutup sepenuhnya. Semua jawapan betul."}</figcaption></figure></div>
+    ${tops.length > 1 ? `<h2>Markah mengikut topik</h2><div class="tw"><table class="t"><tbody>${tops.map(t => { const L = R.L.filter(q => q.top === t), k = L.filter(right).length; return `<tr><th scope="row" style="white-space:normal">${esc(NAME[t] || t)}</th><td style="white-space:nowrap"><span class="mtr" style="--v:${k / L.length * 100}%"></span>${k} / ${L.length}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+    ${bad.length ? `<h2>Soalan yang perlu diulang kaji</h2>${review(bad)}` : ""}${good.length ? `<details class="qzm"><summary>Soalan yang dijawab betul (${good.length})</summary>${review(good)}</details>` : ""}`;
+  }
+
+  box.addEventListener("click", e => {
+    const o = e.target.closest("[data-k]"); if (o) { pick(+o.dataset.k); return; }
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const a = b.dataset.a;
+    if (a === "next") { R.i++; show(); keep(); } else if (a === "prev") { R.i--; show(); keep(); } else if (a === "send") send();
+    else if (a === "again") begin(R.L.filter(q => !right(q)), true); else if (a === "new") begin(); else if (a === "set") { view = "set"; show(true); }
+    else if (a === "stop") { if (b.dataset.sure) { view = "set"; show(true); } else { b.dataset.sure = 1; b.textContent = "Tekan lagi untuk berhenti"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Berhenti"; } }, 3000); } }
+  });
+  // jika bahagian atas kad sudah terlepas daripada pandangan, bawa semula
+  function keep(){ if (box.getBoundingClientRect().top < 60) box.scrollIntoView({block:"start"}); }
+  document.addEventListener("keydown", e => {
+    if (cur !== "uji-minda" || view !== "run" || e.ctrlKey || e.altKey || e.metaKey || e.repeat || modal.classList.contains("open") || document.body.classList.contains("intro-on")) return;
+    const k = "abcdefgh".indexOf(e.key.toLowerCase()), d = k >= 0 && e.key.length === 1 ? k : "123456789".indexOf(e.key); if (d >= 0) pick(d);
+  });
+
+  return {total:BANK.length, terms:GL.length, open(t){
+    if (t && NAME[t] && t !== "K" && !(view === "run" && R.t === t)) { S.t = t; view = "set"; }
+    draw();
+  }, leave(){ if (view !== "run" || !R.exam) clearInterval(tick); }};
+})();
+// jemputan menjawab kuiz di bawah senarai nota
+const quizCta = (t, name) => `<div class="lead1 qzcta"><div><h2>Uji kefahaman anda</h2><p>Jawab soalan objektif tentang ${esc(name)} selepas membaca nota di atas.</p></div><a class="btn pri" href="#/uji-minda?topik=${t}">Mula uji minda</a></div>`;
+$("#jCta").innerHTML = quizCta("J", "ukur kadaster, Pelan Akui dan eKadaster");
+
+/* ================= pengenalan ================= */
+$("#nums").innerHTML = [["Nota PDF", D.notes.length], ["Topik", nTopik], ["Kategori KTN", D.cats.length], ["Halaman nota", nPages], ["Istilah", D.glossary.length], ["Soalan uji minda", quiz.total + quiz.terms]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("");
+const TOC = [
+  ["pengenalan", "Tujuan laman web, senarai kandungan dan bidang ukur secara ringkas."],
+  [T, "Nota PDF berpeta i-Think, serta aliran kerja, peta i-Think, fakta rawak dan istilah."],
+  [T + "/ktn", `${nKTN} nota: ${D.cats.map(c => c.title).join(", ")}.`],
+  [T + "/jupem", "Nota ukur kadaster, Pelan Akui dan eKadaster, dengan contoh pelan ukur."],
+  ["pekeliling-jupem", PK.length ? `${PK.length} pekeliling untuk dibaca dan dimuat turun.` : "Ruang untuk pekeliling JUPEM. Kandungan akan dimasukkan dari semasa ke semasa."],
+  ["kanun-tanah-negara", KN.length ? `Sekilas pandang Akta 828 dan ${KN.length} bahan rujukan.` : "Sekilas pandang Akta 828. Maklumat lanjut akan dimasukkan dari semasa ke semasa."],
+  ["uji-minda", `${quiz.total + quiz.terms} soalan objektif mengikut topik, dengan mod latihan dan mod peperiksaan.`],
+  ["panduan", "Cara menggunakan laman web, maksud butang, cara ulang kaji dan soalan lazim."],
+  ["hubungi", "Nama penggubal laman web, alamat emel dan portal agensi rasmi."]
+];
+$("#toc").innerHTML = TOC.map(([r, d]) => `<a href="#/${r}"${ROUTES[r].up ? ' class="sub"' : ""}><span class="no">${ROUTES[r].no}</span><b>${esc(ROUTES[r].t)}</b><span>${esc(d)}</span></a>`).join("");
+
+/* ================= 2. panduan tanah, ukur dan geomatik ================= */
+$("#feat").innerHTML = cell(T + "/ktn") + cell(T + "/jupem");
+$("#tools").innerHTML = ["aliran", "ithink", "fakta", "istilah"].map(x => cell(`${T}/${x}`, "h3")).join("");
+const K0 = D.notes.find(n => n.id === "K-0");
+if (K0) $("#featK").innerHTML = `<div><h2>Mulakan dengan Nota Induk KTN</h2><p>${K0.intro}</p></div><button class="btn pri" type="button" data-open="K-0">Baca nota induk</button>`;
+$("#cats").innerHTML = D.cats.map(c => `<a href="#/${T}/ktn/${c.id}"><span class="no">${c.id}</span><h3>${esc(c.title)}</h3>${ico("c" + c.id)}<p>${esc(strip(c.intro))}</p><small>${c.count} topik dan 1 ringkasan</small></a>`).join("");
+const RANK = {induk:0, jupem:1, ringkasan:2, topik:3};
+const byKind = (a, b) => (RANK[a.kind] - RANK[b.kind]) || a.id.localeCompare(b.id, undefined, {numeric:true});
+function showCat(c){
+  $("#catNav").innerHTML = D.cats.map(x => `<a href="#/${T}/ktn/${x.id}"${x === c ? ' class="on" aria-current="page"' : ""}><span>${x.id}</span><span>${esc(x.title)}</span></a>`).join("");
+  $("#catGrid").innerHTML = D.notes.filter(n => n.cat === c.id).sort(byKind).map(n => card(n, "")).join("");
+  $("#catCta").innerHTML = quizCta(c.id, c.title);
+  const on = $("#catNav .on"); $("#catNav").scrollLeft = on.offsetLeft - $("#catNav").offsetLeft - 16;
+}
+function hl(html, q){
+  const words = (q || "").split(/\s+/).filter(w => w.length > 1).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return html;
+  const re = new RegExp("(" + words.join("|") + ")", "gi");
+  return html.split(/(<[^>]+>)/).map(p => p.startsWith("<") ? p : p.replace(re, "<mark>$1</mark>")).join("");
+}
+function card(n, q, showC){
+  const maps = [...new Set(n.maps)].map(m => MAPN[m]).join(", ");
+  return `<article class="note${n.kind === "topik" ? "" : " main"}">
+    <div class="nr"><b>${hl(esc(n.sec || KIND[n.kind] || "Sistem"), q)}</b><span>ID ${esc(n.id)}</span></div>
+    <div>
+      <h3>${hl(esc(n.title.replace(/ – Seksyen .*$/, "")), q)}</h3>
+      <p class="intro">${hl(n.intro, q)}</p>
+      <details><summary>Fakta penting</summary><ul>${n.facts.map(x => `<li>${hl(x, q)}</li>`).join("")}</ul></details>
+      <p class="meta">${showC ? esc(CAT[n.cat]) + ". " : ""}${n.pages} halaman. Peta i-Think: ${maps}.</p>
+    </div>
+    <div class="acts"><button class="btn pri" type="button" data-open="${n.id}" aria-label="Baca ${esc(n.short)}">Baca</button><a class="btn sec" href="${url(n.path)}" download aria-label="Muat turun PDF ${esc(n.short)}">${ico("muat")}PDF</a></div>
+  </article>`;
+}
+
+/* ================= carian ================= */
+let curCat = "all", curQ = "", timer;
+$("#chips").innerHTML = [["all", "Semua"], ...D.cats.map(c => [c.id, c.title]), ["J", CAT.J], ["K", CAT.K]].map(([id, t]) => `<button class="chip" type="button" data-chip="${id}">${esc(t)}</button>`).join("");
+function render(){
+  const q = curQ.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean), ord = n => n.cat === "K" ? 0 : n.cat === "J" ? 1 : 2;
+  const hit = n => words.every(w => (n.title + " " + n.short).toLowerCase().includes(w)) ? 0 : 1;
+  const list = D.notes.filter(n => (curCat === "all" || n.cat === curCat) && words.every(w => n.search.includes(w)))
+    .sort((a, b) => (words.length ? hit(a) - hit(b) : 0) || ord(a) - ord(b) || a.cat.localeCompare(b.cat) || byKind(a, b));
+  $("#grid").innerHTML = list.map(n => card(n, q, true)).join("");
+  $("#grid").hidden = !list.length; $("#empty").hidden = !!list.length;
+  $("#count").textContent = `${list.length} daripada ${D.notes.length} nota`;
+  document.querySelectorAll("#chips .chip").forEach(b => { const on = b.dataset.chip === curCat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+const qHash = () => "#/carian" + (curQ.trim() ? "?q=" + encodeURIComponent(curQ.trim()) : "");
+$("#chips").addEventListener("click", e => { const b = e.target.closest("[data-chip]"); if (b) { curCat = b.dataset.chip; render(); } });
+$("#q").addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { curQ = e.target.value; render(); if (cur === "carian") history.replaceState(null, "", qHash()); }, 120); });
+
+/* ================= 2.2 JUPEM: nota & pelan ukur ================= */
+$("#jNotes").innerHTML = D.notes.filter(n => n.cat === "J").sort(byKind).map(n => card(n, "")).join("");
+$("#jRel").innerHTML = ["1-7", "1-8", "8-4", "6-6"].map(id => D.notes.find(n => n.id === id)).filter(Boolean).map(n => `<button type="button" data-open="${n.id}"><b>${esc(n.title.split(" – ")[0])}</b><small>${esc(n.sec)}</small></button>`).join("");
+const P = {A:[60,72],B:[200,54],C:[340,44],D:[490,62],E:[72,192],F:[212,178],G:[352,168],H:[478,184],I:[84,304],J:[222,294],K:[362,286],L:[468,298]}, PN = Object.keys(P);
+const LOTS = [["Lot 1021","ABFE"],["Lot 1022","BCGF"],["Lot 1023","CDHG"],["PT 88","EFJI"],["Lot 1024","FGKJ"],["Lot 1025","GHLK"]].map(([n, k]) => ({n, k:[...k], p:[...k].map(c => P[c])}));
+const SC = .8; // meter bagi setiap unit lukisan
+const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i+1) % p.length]; return s + a[0]*b[1] - b[0]*a[1]; }, 0)) / 2 * SC * SC;
+const brg = (p, q) => (Math.atan2(q[0]-p[0], p[1]-q[1]) * 180 / Math.PI + 360) % 360;
+const dms = a => { const s = Math.round(a * 360) * 10 % 1296000; return `${Math.floor(s/3600)}°${pad(Math.floor(s/60) % 60)}'${pad(s % 60)}"`; };
+const blob = (cx, cy, r, s) => { let d = ""; for (let i = 0; i <= 60; i++) { const t = i / 60 * 2 * Math.PI, q = r * (1 + .16*Math.sin(3*t+s) + .08*Math.sin(5*t+s*1.7+r/60)); d += `${i ? "L" : "M"}${(cx+q*Math.cos(t)).toFixed(1)} ${(cy+q*.78*Math.sin(t)).toFixed(1)}`; } return d + "Z"; };
+const sv = $("#survey"); let ph = "";
+for (let i = 1; i < 10; i++) ph += `<path class="c" d="${blob(430, 250, i*26, 2.4)}"/>` + (i < 7 ? `<path class="c" d="${blob(80, 40, i*24, 5.2)}"/>` : "");
+for (let x = 40; x < 560; x += 120) for (let y = 30; y < 400; y += 110) ph += `<path class="cr" d="M${x-5} ${y}h10M${x} ${y-5}v10"/>`;
+ph += LOTS.map((l, i) => `<polygon class="lot" data-l="${i}" tabindex="0" role="button" aria-label="${l.n}" points="${l.p.join(" ")}"/>`).join("") + `<g id="pvS"></g>`;
+ph += LOTS.map(l => `<text class="nm" x="${l.p.reduce((s, p) => s + p[0], 0) / 4}" y="${l.p.reduce((s, p) => s + p[1], 0) / 4 + 5}">${l.n}</text>`).join("");
+ph += PN.map(k => `<circle class="bm" cx="${P[k][0]}" cy="${P[k][1]}" r="3.600"/>`).join("");
+ph += `<g transform="translate(526 330)"><path d="M0 -26L7 8L0 3L-7 8Z" fill="var(--ink)"/><text y="-31" text-anchor="middle" style="font-weight:600;font-size:12px">U</text></g>
+<g transform="translate(60 372)">${[0,1,2,3].map(i => `<rect x="${i*31.25}" width="31.250" height="6" fill="var(--${i % 2 ? "paper" : "ink"})" stroke="var(--ink)"/>`).join("")}<text class="sm" y="19">0</text><text class="sm" x="125" y="19" text-anchor="middle">100 m</text></g>`;
+sv.innerHTML = ph;
+function pick(i){
+  const l = LOTS[i]; let g = `<polygon class="sel" points="${l.p.join(" ")}"/>`, tb = "";
+  l.p.forEach((p, j) => {
+    const m = (j + 1) % 4, q = l.p[m], dx = q[0]-p[0], dy = q[1]-p[1], L = Math.hypot(dx, dy); let a = Math.atan2(dy, dx) * 180 / Math.PI; if (a > 90) a -= 180; if (a <= -90) a += 180;
+    const b = dms(brg(p, q)), d = (L * SC).toFixed(2);
+    g += `<text class="bd" transform="translate(${((p[0]+q[0])/2 + dy/L*10).toFixed(1)} ${((p[1]+q[1])/2 - dx/L*10).toFixed(1)}) rotate(${a.toFixed(1)})" dy="3">${b}  ${d}</text>`;
+    tb += `<tr><td>${PN.indexOf(l.k[j]) + 1} ke ${PN.indexOf(l.k[m]) + 1}</td><td>${b}</td><td>${d}</td></tr>`;
+  });
+  $("#pvS").innerHTML = g; $("#pvN").textContent = l.n; $("#pvT").innerHTML = tb; $("#pvA").textContent = (area(l.p) / 10000).toFixed(4) + " ha";
+  sv.querySelectorAll(".lot").forEach((e, k) => e.setAttribute("aria-pressed", k === i));
+}
+sv.addEventListener("click", e => { const l = e.target.closest(".lot"); if (l) pick(+l.dataset.l); });
+sv.addEventListener("keydown", e => { const l = e.target.closest(".lot"); if (l && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(+l.dataset.l); } });
+pick(1);
+
+/* ================= alat ulang kaji ================= */
+$("#flowline").innerHTML = [["Kelulusan PBN","Pemberimilikan tanah Kerajaan","s.76–92","6-5"], ["Permintaan Ukur","PU dihantar ke JUPEM Negeri","PU","1-7"], ["Ukur kadaster","Pegawai Ukur atau JTB, melalui eKadaster","s.398–400A","8-4"], ["Pelan Akui","Diluluskan Pengarah Ukur","s.396","1-7"], ["Hakmilik Tetap","Didaftarkan dan tidak boleh disangkal","s.158, s.340","2-3"]]
+  .map(([t, d, s, id], i) => `<li><button type="button" data-open="${id}"><span class="stn">${i+1}</span><div><h3>${t}</h3><p>${d}</p><span class="sx">${s}</span></div></button></li>`).join("");
+
+const MAPS = [
+  ["Peta Bulatan","Mendefinisi sesuatu dalam konteks.","circle",'<circle cx="100" cy="55" r="46" class="k" stroke-width="3"/><circle cx="100" cy="55" r="20" class="kf"/><rect x="4" y="4" width="192" height="102" rx="10" class="k" stroke-dasharray="5 4"/>'],
+  ["Peta Buih","Menerangkan sifat atau ciri.","bubble",[0,1,2,3,4,5].map(i => { const a = i*Math.PI/3, x = 100+62*Math.cos(a), y = 55+38*Math.sin(a); return `<line x1="100" y1="55" x2="${x}" y2="${y}" class="k" stroke-width="2"/><ellipse cx="${x}" cy="${y}" rx="18" ry="12" class="lf" stroke-width="2"/>`; }).join("") + '<circle cx="100" cy="55" r="20" class="kf"/>'],
+  ["Peta Buih Berganda","Membanding dan membeza dua perkara.","double",[[60,55,100,30],[140,55,100,30],[60,55,100,80],[140,55,100,80],[60,55,18,30],[60,55,18,80],[140,55,182,30],[140,55,182,80]].map(([a,b,c,d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="k" stroke-width="2"/>`).join("") + '<circle cx="60" cy="55" r="18" class="kf"/><circle cx="140" cy="55" r="18" class="gk"/><circle cx="100" cy="30" r="12" class="af" stroke-width="2"/><circle cx="100" cy="80" r="12" class="af" stroke-width="2"/><circle cx="18" cy="30" r="11" class="lf" stroke-width="2"/><circle cx="18" cy="80" r="11" class="lf" stroke-width="2"/><circle cx="182" cy="30" r="11" class="gf" stroke-width="2"/><circle cx="182" cy="80" r="11" class="gf" stroke-width="2"/>'],
+  ["Peta Pokok","Mengelas atau mengkategori.","tree",'<rect x="70" y="6" width="60" height="22" rx="6" class="kf"/><path d="M100 28V40M35 40H165M35 40V50M100 40V50M165 40V50" class="k" stroke-width="3"/>' + [35,100,165].map(x => `<rect x="${x-28}" y="50" width="56" height="16" rx="5" class="k2f"/><rect x="${x-28}" y="72" width="56" height="10" rx="3" class="lf"/><rect x="${x-28}" y="88" width="56" height="10" rx="3" class="lf"/>`).join("")],
+  ["Peta Dakap","Hubungan keseluruhan dan bahagian.","brace",'<rect x="10" y="38" width="56" height="34" rx="8" class="kf"/><path d="M96 8 Q84 8 84 22 V44 Q84 55 74 55 Q84 55 84 66 V88 Q84 102 96 102" class="k" stroke-width="3"/>' + [12,40,68,92].map(y => `<rect x="104" y="${y}" width="88" height="14" rx="4" class="lf"/>`).join("")],
+  ["Peta Alir","Menyusun urutan atau proses.","flow",'<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="kf"/></marker></defs>' + [0,1,2,3].map(i => `<rect x="${6+i*50}" y="40" width="38" height="30" rx="6" class="${i%2 ? "lf" : "kf"}" stroke-width="2"/>` + (i<3 ? `<path d="M${46+i*50} 55h8" class="k" stroke-width="2.5" marker-end="url(#arr)"/>` : "")).join("")],
+  ["Peta Pelbagai Alir","Sebab dan akibat sesuatu peristiwa.","multiflow",'<defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="kf"/></marker></defs>' + [20,55,90].map(y => `<rect x="6" y="${y-9}" width="46" height="18" rx="4" class="rf"/><path d="M52 ${y} L76 55" class="k" stroke-width="2" marker-end="url(#arr2)"/><rect x="148" y="${y-9}" width="46" height="18" rx="4" class="nf"/><path d="M124 55 L146 ${y}" class="k" stroke-width="2" marker-end="url(#arr2)"/>`).join("") + '<rect x="78" y="40" width="46" height="30" rx="6" class="kf"/>'],
+  ["Peta Titi","Melihat analogi atau hubung kait.","bridge",'<path d="M10 55H190" class="k" stroke-width="2"/>' + [30,100,170].map(x => `<rect x="${x-24}" y="22" width="48" height="22" rx="5" class="lf"/><rect x="${x-24}" y="66" width="48" height="22" rx="5" class="gf"/>`).join("") + '<path d="M65 40 Q65 55 65 70M135 40 Q135 55 135 70" class="ak" stroke-width="3"/>']
+];
+const used = {}; D.notes.forEach(n => n.maps.forEach(m => used[m] = (used[m] || 0) + 1));
+$("#maps").innerHTML = MAPS.map(([tt, d, k, s]) => `<div class="mapc"><svg viewBox="0 0 200 110" aria-hidden="true">${s}</svg><h3>${tt}</h3><p>${d}</p><p class="use">Digunakan ${used[k] || 0} kali</p></div>`).join("");
+
+let fi = -1;
+function nextFact(){
+  let i; do i = Math.floor(Math.random() * FACTS.length); while (FACTS.length > 1 && i === fi); fi = i; const {f, n} = FACTS[i];
+  $("#fRec").textContent = `${i+1} / ${FACTS.length}`; $("#fSrc").textContent = n.title; $("#fTxt").innerHTML = f;
+  if (!reduced) $("#fTxt").animate([{opacity:0}, {opacity:1}], {duration:300});
+}
+$("#fNext").addEventListener("click", nextFact); $("#fOpen").addEventListener("click", () => openNote(FACTS[fi].n.id)); nextFact();
+
+let gL = "", gN = 24; const first = g => g.term[0].toUpperCase(), letters = new Set(D.glossary.map(first));
+$("#az").innerHTML = `<button type="button" class="on" data-l="">Semua</button>` + [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l => `<button type="button" data-l="${l}"${letters.has(l) ? "" : " disabled"}>${l}</button>`).join("");
+function renderGloss(){
+  const q = $("#gq").value.trim().toLowerCase(), list = D.glossary.filter(g => (!gL || first(g) === gL) && (!q || (g.term + " " + strip(g.mean)).toLowerCase().includes(q)));
+  $("#gloss").innerHTML = list.slice(0, gN).map(g => `<div class="g"><b>${esc(g.term)}</b>${g.mean}<br><button type="button" data-open="${g.id}">${esc(g.src)}</button></div>`).join("") || `<p style="padding:20px 2px">Tiada istilah sepadan.</p>`;
+  $("#gMore").hidden = list.length <= gN;
+}
+$("#az").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; gL = b.dataset.l; gN = 24; document.querySelectorAll("#az button").forEach(x => x.classList.toggle("on", x === b)); renderGloss(); });
+$("#gq").addEventListener("input", () => { gN = 24; renderGloss(); }); $("#gMore").addEventListener("click", () => { gN += 24; renderGloss(); }); renderGloss();
+
+/* ================= 3 & 4: dokumen yang diisi pemilik ================= */
+const DOCS = {pk:PK, kn:KN}, isWeb = s => /^https?:\/\//i.test(s), dUrl = s => isWeb(s) ? s : url(s);
+const row = (b, t, d, a) => `<div class="doc"><span class="bil">${esc(b)}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ""}</div><div class="acts">${a}</div></div>`;
+const docRow = (x, k, i) => row(x.bil || (k === "pk" ? "KPUP" : "KTN"), x.tajuk, x.keterangan, !x.fail ? "" : isWeb(x.fail) ? `<a class="btn pri" href="${esc(x.fail)}" target="_blank" rel="noopener">Buka</a>` : `<button class="btn pri" type="button" data-doc="${k}:${i}">Baca</button><a class="btn sec" href="${esc(dUrl(x.fail))}" download>${ico("muat")}PDF</a>`);
+function docList(el, k, vac){
+  const L = DOCS[k]; if (!L.length) { el.innerHTML = `<div class="tb vacant">${vac}</div>`; return; }
+  el.innerHTML = `<div class="tools"><div class="search"><input type="search" placeholder="Cari tajuk, bilangan atau tahun" aria-label="Cari dokumen"></div></div><div class="list"></div>`;
+  const draw = q => {
+    const rows = L.map((x, i) => ({x, i})).filter(({x}) => !q || `${x.bil || ""} ${x.tahun || ""} ${x.tajuk} ${x.keterangan || ""}`.toLowerCase().includes(q)), ys = [...new Set(rows.map(o => o.x.tahun || ""))].sort((a, b) => b - a);
+    el.querySelector(".list").innerHTML = ys.map(y => (y ? `<h3 class="yr">${esc(y)}</h3>` : "") + rows.filter(o => (o.x.tahun || "") === y).map(o => docRow(o.x, k, o.i)).join("")).join("") || `<p class="empty" style="border:0">Tiada dokumen sepadan. Cuba kata kunci lain.</p>`;
+  };
+  el.querySelector("input").addEventListener("input", e => draw(e.target.value.trim().toLowerCase())); draw("");
+}
+docList($("#pkList"), "pk", `${ico("dok")}<h2>Pekeliling akan dimasukkan di sini</h2><p>Senarai pekeliling JUPEM sedang disediakan. Setelah dimuat naik, pekeliling boleh dicari, dibaca dan dimuat turun dari halaman ini.</p>`);
+docList($("#knList"), "kn", `${ico("adil")}<h2>Maklumat Kanun Tanah Negara akan dimasukkan di sini</h2><p>Sementara menunggu, baca nota KTN yang telah disusun mengikut 8 kategori.</p><a class="btn pri" href="#/${T}/ktn">Buka nota KTN</a>`);
+$("#pkNota").innerHTML = [["Bil. 5/2009", "Pelaksanaan ukur kadaster melalui eKadaster", "Dilaksanakan sepenuhnya mulai 1 Ogos 2009.", "8-4"], ["Bil. 2/2006", "Pelan permohonan bagi stratum tanah bawah tanah", "Dirujuk dalam topik pelupusan tanah bawah tanah.", "6-6"], ["Bil. 5/1999", "Ukuran stratum tanah bawah tanah", "Dirujuk dalam topik pelupusan tanah bawah tanah.", "6-6"]]
+  .map(([b, t, d, id]) => row(b, t, d, `<button class="btn sec" type="button" data-open="${id}">Baca nota berkaitan</button>`)).join("");
+const REF = {
+  agc:["https://lom.agc.gov.my", "Laws of Malaysia (AGC)", "Teks rasmi Akta 828 dan undang-undang lain"], jupem:["https://www.jupem.gov.my", "JUPEM", "Pekeliling KPUP, eKadaster dan data geospatial"],
+  jkptg:["https://www.jkptg.gov.my", "JKPTG", "Pekeliling KPTG, MyeTaPP dan tanah Persekutuan"], instun:["https://www.instun.gov.my", "INSTUN", "Latihan tanah, ukur dan pemetaan"]
+};
+const refs = (...k) => k.map(x => { const [u, b, s] = REF[x]; return `<a class="ref" href="${u}" target="_blank" rel="noopener"><span><b>${b}</b><span>${s}</span></span>${ico("luar")}</a>`; }).join("");
+$("#refP").innerHTML = refs("jupem", "instun"); $("#refK").innerHTML = refs("agc", "jkptg"); $("#refH").innerHTML = refs("jupem", "jkptg", "agc", "instun");
+
+/* ================= 7. hubungi ================= */
+$("#rose").innerHTML = `<circle r="84" fill="none" stroke="var(--ink)"/><circle r="74" fill="none" stroke="var(--rule2)"/>` + Array.from({length:72}, (_, i) => `<path d="M0 -84v${i % 6 ? 5 : 10}" stroke="var(--ink)" transform="rotate(${i*5})"/>`).join("") +
+  [45, 135, 225, 315].map(a => `<path d="M0 -50L7 -7L0 0L-7 -7Z" fill="var(--tint)" stroke="var(--ink)" transform="rotate(${a})"/>`).join("") + [0, 90, 180, 270].map(a => `<g transform="rotate(${a})"><path d="M0 -70L9 -9L0 0Z" fill="var(--${a ? "ink" : "accent"})"/><path d="M0 -70L-9 -9L0 0Z" fill="var(--paper)" stroke="var(--ink)"/></g>`).join("") + `<text y="-88" text-anchor="middle" fill="var(--ink)" style="font:600 13px 'STIX Two Text',serif">U</text>`;
+$("#copyMail").addEventListener("click", async e => {
+  const b = e.currentTarget, m = $(".plate .mail").textContent.trim(); let ok = false;
+  try { await navigator.clipboard.writeText(m); ok = true; }
+  catch (_) { const i = document.createElement("textarea"); i.value = m; document.body.append(i); i.select(); try { ok = document.execCommand("copy"); } catch (_) {} i.remove(); }
+  b.textContent = ok ? "Alamat disalin" : m; setTimeout(() => b.textContent = "Salin alamat emel", 2200);
+});
+
+/* ================= paparan PDF ================= */
+const modal = $("#modal"); let lastFocus = null;
+function openDoc(o){
+  if (isMobile()) { window.open(o.u, "_blank", "noopener"); return; }
+  $("#mTitle").textContent = o.title; $("#mSub").textContent = o.sub; $("#mNew").href = $("#mDl").href = o.u; $("#mFrame").src = o.u + "#view=FitH";
+  lastFocus = document.activeElement; modal.classList.add("open"); document.body.style.overflow = "hidden"; $("#mClose").focus();
+  if (o.id) history.replaceState(null, "", "#n=" + o.id);
+}
+function openNote(id){ const n = D.notes.find(x => x.id === id); if (n) openDoc({u:url(n.path), title:n.title, sub:`${CAT[n.cat]}, ${n.pages} halaman, ID ${n.id}`, id}); }
+function hideModal(){ modal.classList.remove("open"); document.body.style.overflow = ""; $("#mFrame").src = "about:blank"; }
+function closeNote(){
+  hideModal(); if (location.hash.startsWith("#n=")) history.replaceState(null, "", cur === "carian" ? qHash() : "#/" + cur);
+  if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll:true});
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-open]"); if (b) { openNote(b.dataset.open); return; }
+  const d = e.target.closest("[data-doc]"); if (d) { const [k, i] = d.dataset.doc.split(":"), x = DOCS[k][i]; openDoc({u:dUrl(x.fail), title:x.tajuk, sub:x.bil || ""}); }
+});
+$("#mClose").addEventListener("click", closeNote);
+modal.addEventListener("click", e => { if (e.target === modal) closeNote(); });
+document.addEventListener("keydown", e => {
+  if (!modal.classList.contains("open")) { if (e.key === "Escape") menu(false); return; }
+  if (e.key === "Escape") closeNote();
+  if (e.key === "Tab") { const f = [$("#mNew"), $("#mDl"), $("#mClose")], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === 2) { e.preventDefault(); f[e.shiftKey ? 2 : 0].focus(); } }
+});
+
+/* ================= tema, menu, lain-lain ================= */
+const root = document.documentElement;
+function setTheme(th, save){
+  root.dataset.theme = th; $("#themeBtn").innerHTML = ico(th === "dark" ? "matahari" : "bulan");
+  if (save) try { localStorage.setItem("fp-tema", th); } catch(_){}
+}
+function menu(o){ $("#links").classList.toggle("open", o); $("#menuBtn").setAttribute("aria-expanded", o); $("#menuBtn").innerHTML = ico(o ? "tutup" : "menu"); }
+setTheme(root.dataset.theme);
+$("#themeBtn").addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark", true));
+$("#menuBtn").addEventListener("click", () => menu(!$("#links").classList.contains("open")));
+$("#links").addEventListener("click", e => { if (e.target.tagName === "A") menu(false); });
+addEventListener("scroll", () => {
+  $("#toTop").classList.toggle("show", scrollY > 700);
+  const max = root.scrollHeight - innerHeight; $("#tape").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+}, {passive:true});
+$("#toTop").addEventListener("click", () => scrollTo({top:0, behavior: reduced ? "auto" : "smooth"}));
+$("#yr").textContent = "© " + new Date().getFullYear() + " FAMILYPTUG";
+
+addEventListener("hashchange", () => route());
+document.addEventListener("fp:enter", () => { if (cur !== "") go(""); });
+document.addEventListener("fp:ready", () => route(true), {once:true});
+})();
+</script>
+
+<!-- ================= LUKISAN KERATAN BIDANG UKUR ================= -->
+<script>
+(() => {
+"use strict";
+/* Babak "keratan bidang ukur": satu lukisan dikongsi oleh halaman pembuka dan bahagian atas setiap halaman.
+   Kamera bergerak ke bidang yang dipilih. Semua nilai dalam lukisan ialah ilustrasi. */
+const byId = i => document.getElementById(i), intro = byId("intro");
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const f = n => n.toFixed(1), range = (a, b, s) => { const r = []; for (let x = a; x <= b; x += s) r.push(x); return r; };
+const line = (fn, a, b, s = 12) => "M" + range(a, b, s).map(x => `${x} ${f(fn(x))}`).join("L");
+const bump = (x, c, w, h) => h * Math.exp(-(((x - c) / w) ** 2));
+
+/* --- ukuran asas --- */
+const X0 = -2604, X1 = 3204, HZ = 505, SF = 650, CO = 1010;             // tepi, ufuk, muka keratan, garis pantai
+const hill = x => HZ - bump(x, 850, 105, 125) - bump(x, 700, 95, 72) - bump(x, 520, 130, 44) - bump(x, 40, 230, 62) - bump(x, -520, 260, 80) - bump(x, -1300, 300, 60) - 2 * Math.sin(x / 19);
+const far  = x => HZ - bump(x, 400, 250, 96) - bump(x, 1010, 160, 60) - bump(x, 1560, 150, 26) - bump(x, -300, 300, 110) - bump(x, -1100, 320, 90) - bump(x, 2300, 300, 40) - 2 * Math.sin(x / 31);
+const bed  = x => x <= CO ? SF : SF + 172 * (1 - Math.exp(-(((x - CO) / 205) ** 2))) + 8 * Math.sin((x - CO) / 55) * Math.min(1, (x - CO) / 250) - bump(x, 1610, 70, 34);
+const coast = "C925 530 965 556 952 590 C944 616 998 632 1010 650";
+
+/* --- simbol --- */
+const lb = (x, y, t, a = "middle", c = "lb", h = "") => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}"${h ? ` style="--halo:var(--${h})"` : ""}>${t}</text>`;
+const legs = `<path d="M0 -60L-27 0M0 -60L27 0M0 -60L5 7" stroke="#b98a1e" stroke-width="4" stroke-linecap="round"/><path d="M-13 -30h26" stroke="#7d5c11" stroke-width="2"/>`;
+const sat = s => `<g transform="scale(${s})" stroke="var(--ink)" stroke-width="1"><path d="M-48 -9h30v18h-30zM18 -9h30v18H18z" fill="#2f6f97"/><path d="M-38 -9v18M-28 -9v18M28 -9v18M38 -9v18M-48 0h30M18 0h30" stroke="#cfe3ec" stroke-width=".8"/><path d="M-18 0h36" stroke-width="2.5"/><rect x="-11" y="-14" width="22" height="27" fill="var(--metal)"/><path d="M-11 -4h22v6h-22z" fill="#d6a62b" stroke="none"/><path d="M-8 13a8 7 0 0 0 16 0z" fill="var(--metal)"/><path d="M0 20v6"/></g>`;
+const house = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round"><path d="M-16 0v-15h24V0z" fill="var(--paper)"/><path d="M8 0v-15l12 -5V-5z" fill="var(--rule)"/><path d="M-20 -14L-4 -27L10 -14z" fill="#a4553c"/><path d="M-4 -27L10 -32L23 -19L10 -14z" fill="#8c4632"/></g>`;
+
+/* --- langit: Biduk daripada koordinat sebenar (RA jam, deklinasi), kutub di Polaris --- */
+const POL = [1120, 92], K = 4.6;
+const star = (ra, de) => { const t = (386 - ra * 15) * Math.PI / 180, r = (90 - de) * K; return [r * Math.cos(t), r * Math.sin(t)]; };
+const dip = [[13.79, 49.31], [13.4, 54.93], [12.9, 55.96], [12.26, 57.03], [11.9, 53.69], [11.03, 56.38], [11.06, 61.75]].map(p => star(...p));
+let sky = "", ring = "";
+for (let i = 0; i < 230; i++) { const x = rnd() * 3400 - 900, y = rnd() * 760 - 360; if (Math.hypot(x - POL[0], y - POL[1]) > 250) sky += `<circle class="st" cx="${f(x)}" cy="${f(y)}" r="${f(.6 + rnd() * 1.2)}"/>`; }
+for (let i = 0; i < 46; i++) { const a = rnd() * 6.283, r = 30 + rnd() * 215; ring += `<circle class="st" cx="${f(r * Math.cos(a))}" cy="${f(r * Math.sin(a))}" r="${f(.6 + rnd() * 1.1)}"/>`; }
+const grat = [10, 20, 30, 40, 50].map(d => `<circle class="cg" r="${d * K}"/>`).join("") + range(0, 330, 30).map(a => { const t = a * Math.PI / 180; return `<path class="cg" d="M${f(12 * Math.cos(t))} ${f(12 * Math.sin(t))}L${f(250 * Math.cos(t))} ${f(250 * Math.sin(t))}"/>`; }).join("");
+
+/* --- lot kadaster dalam perspektif --- */
+const VX = 500, VY = 330, YB = 622, at = (xf, y) => [VX + (xf - VX) * (y - VY) / (YB - VY), y];
+const YS = [510, 545, YB], cols = range(-13, 5, 1).map(i => 90 + i * 162 + (i % 2 ? 14 : -8));
+let lots = "", marks = "";
+for (let r = 0; r < 2; r++) for (let c = 0; c < cols.length - 1; c++) {
+  const q = [at(cols[c], YS[r]), at(cols[c + 1], YS[r]), at(cols[c + 1], YS[r + 1]), at(cols[c], YS[r + 1])];
+  const m = [0, 1].map(k => q.reduce((s, p) => s + p[k], 0) / 4);
+  lots += `<path class="lot${(r + c) % 2 ? " b" : ""}" d="M${q.map(p => p.map(f).join(" ")).join("L")}Z"/>` + (r ? `<text class="lt" x="${f(m[0])}" y="${f(m[1] + 5)}">${1201 + c}</text>` : c % 2 ? house(f(m[0]), f(m[1] + 9), .8) : "");
+}
+cols.forEach(c => YS.forEach(y => { const p = at(c, y); marks += `<circle class="bm" cx="${f(p[0])}" cy="${f(p[1])}" r="${y === YB ? 3.4 : 2.2}"/>`; }));
+const ci = cols.findIndex(c => c > 240) - 1, hq = [at(cols[ci], 545), at(cols[ci + 1], 545), at(cols[ci + 1], YB), at(cols[ci], YB)];
+const hot = `<path class="hot" d="M${hq.map(p => p.map(f).join(" ")).join("L")}Z"/>` + hq.map(p => `<circle class="bm a" cx="${f(p[0])}" cy="${f(p[1])}" r="4.200"/>`).join("") +
+  `<text class="bt" x="${f((hq[2][0] + hq[3][0]) / 2)}" y="${YB - 6}">90°14'20"  30.48 m</text>`;
+
+/* --- utiliti bawah tanah: [x, y, jejari, warna, nama] --- */
+const UT = [[688, 700, 9, "#d9772b", "Telekom"], [752, 724, 8, "#c0392b", "Elektrik"], [818, 704, 10, "#d9b21f", "Gas"], [886, 738, 15, "#2b78a8", "Air"]];
+const pipe = ([x, y, r, c, n]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="var(--ink)" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="${f(r * .52)}" fill="var(--soil2)" stroke="var(--ink)" stroke-width=".8"/>` + lb(x, y + r + 17, n, "middle", "lb", "soil2");
+const hyper = ([x, y, r]) => `<path class="hy" data-x="${x}" d="${line(d => y - r - 5 + Math.sqrt(196 + (d - x) ** 2 * 1.3) - 14, x - 32, x + 32, 4)}"/>`;
+
+const PR = hq[1].map(Math.round), TS = hq[3].map(Math.round), GN = [604, 600], ts = .95; // total station di satu tanda sempadan, prisma di tanda bertentangan
+const eye = [TS[0], TS[1] - 86 * ts], tgt = [PR[0], PR[1] - 62];
+
+byId("defs").innerHTML = `<defs>
+  <clipPath id="cHill"><path d="${line(hill, -1500, 1100)}L1100 ${HZ}L-1500 ${HZ}Z"/></clipPath>
+  <clipPath id="cGnd"><path d="M${X0} ${SF}L${CO} ${SF}${line(bed, CO, X1).replace("M", "L")}L${X1} 3600L${X0} 3600Z"/></clipPath>
+  <pattern id="pDot" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M3 4h.01M14 9h.01M8 14h.01M19 2h.01" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" opacity=".4"/></pattern>
+  <pattern id="pRock" width="46" height="26" patternUnits="userSpaceOnUse"><path d="M0 .5H46M0 13.500H46M12 0V13M35 13V26" stroke="var(--ink)" stroke-width=".8" opacity=".32" fill="none"/></pattern>
+</defs>`;
+const l1 = x => 716 + 5 * Math.sin(x / 90) + 3 * Math.sin(x / 37), l2 = x => 822 + 9 * Math.sin(x / 130 + 1) + 4 * Math.sin(x / 47);
+const band = (fn, fill) => `<path d="${line(fn, X0, X1, 24)}L${X1} 3600L${X0} 3600Z" fill="${fill}"/>`;
+const ripples = Array.from({length: 46}, () => { const x = 1060 + rnd() * 1700, y = 516 + rnd() * 122; return `<path class="rip" d="M${f(x)} ${f(y)}q5 -3 10 0t10 0"/>`; }).join("");
+const sound = [[1062, 562, 2, 4], [1150, 545, 6, 1], [1185, 606, 8, 3], [1265, 566, 11, 2], [1420, 548, 14, 5], [1500, 598, 16, 8], [1590, 558, 17, 1], [1720, 590, 19, 6]].map(([x, y, a, b]) => `<text class="lw" x="${x}" y="${y}">${a}<tspan font-size="11" dy="4">${b}</tspan></text>`).join("");
+
+const DRAW = `
+<rect x="${X0}" y="-2600" width="${X1 - X0}" height="3200" fill="var(--sky)"/>
+${sky}
+<g transform="translate(${POL})">${grat}<g data-i="pole">${ring}<path class="dl" d="M${dip.map(p => p.map(f).join(" ")).join("L")}L${dip[3].map(f).join(" ")}"/>${dip.map(p => `<circle class="ds" cx="${f(p[0])}" cy="${f(p[1])}" r="3.400"/>`).join("")}<path class="ob" style="stroke-width:1.1" d="M${dip[6].map(f).join(" ")}L0 0"/></g>
+  <path d="M0 -11L2.600 -2.600L11 0L2.600 2.600L0 11L-2.600 2.600L-11 0L-2.600 -2.600Z" fill="var(--accent)"/>${lb(17, 5, "Polaris", "start")}${lb(-150, 38, "Biduk", "middle")}</g>
+<path class="cg" style="opacity:1;stroke-width:.9" d="M700 505A800 440 0 0 1 2300 505"/>
+<g data-i="sigs"></g><g data-i="sats"></g>
+<path d="${line(far, X0, X1, 24)}L${X1} ${HZ}L${X0} ${HZ}Z" fill="var(--hill2)" stroke="var(--rule2)" stroke-width=".8"/>
+<path d="${line(hill, X0, 1100)}L1100 ${HZ}L${X0} ${HZ}Z" fill="var(--hill)" stroke="var(--ink)" stroke-width="1"/>
+<g clip-path="url(#cHill)">${range(0, 11, 1).map(i => `<path class="ct${i % 5 ? "" : " x"}" d="${line(x => 386 + i * 11 + 6 * Math.sin(x / 40 + i * .5) + 3 * Math.sin(x / 17), -900, 1100, 14)}"/>`).join("")}</g>
+<g data-i="cloud"></g><polygon class="bem" data-i="beam"/>
+<g data-i="drone"><path d="M-36 -8H36M-13 0l-6 12M13 0l6 12M-24 12h12M12 12h12M-36 -8v-8M36 -8v-8" class="ln" stroke-width="2.5" stroke-linecap="round"/><rect x="-16" y="-14" width="32" height="15" rx="4" fill="var(--metal)" stroke="var(--ink)"/><circle cy="6" r="6" fill="var(--accent)" stroke="var(--ink)"/><g fill="var(--water)" opacity=".7"><ellipse class="rot" cx="-36" cy="-17" rx="19" ry="2.500"/><ellipse class="rot" cx="36" cy="-17" rx="19" ry="2.500"/></g>${lb(0, -30, "Dron LiDAR")}</g>
+
+<path d="M880 ${HZ}L${X1} ${HZ}V${SF}H${CO - 80}Z" fill="var(--sea)"/>
+<path d="M880 ${HZ}H1040C1068 536 1106 562 1098 592C1092 618 1150 634 1168 ${SF}H${CO - 80}Z" fill="var(--sea2)"/>
+<path d="M1040 ${HZ}C1068 536 1106 562 1098 592C1092 618 1150 634 1168 ${SF}" fill="none" stroke="var(--water)" stroke-width="1"/>
+<path d="M1250 ${HZ}C1290 536 1340 562 1334 592C1330 618 1390 634 1410 ${SF}" fill="none" stroke="var(--water)" stroke-width=".9" stroke-dasharray="7 4"/>
+${ripples}${sound}
+<path d="M${X0} ${HZ}H905${coast}H${X0}Z" fill="var(--land)" stroke="var(--ink)" stroke-width="1.2"/>
+${lots}${marks}${hot}
+<path d="M${X0} 628H994L1010 ${SF}H${X0}Z" fill="var(--road)" stroke="var(--ink)" stroke-width="1"/><path d="M${X0} 639H985" stroke="var(--paper)" stroke-width="2" stroke-dasharray="22 16"/>
+
+<path d="M${CO} ${SF}${line(bed, CO, X1).replace("M", "L")}V${SF}Z" fill="var(--sea3)"/>
+<g clip-path="url(#cGnd)"><rect x="${X0}" y="${SF}" width="${X1 - X0}" height="3000" fill="var(--soil1)"/><rect x="${X0}" y="${SF}" width="${X1 - X0}" height="400" fill="url(#pDot)"/>${band(l1, "var(--soil2)")}<path class="ln" stroke-width=".8" d="${line(l1, X0, X1, 24)}"/>${band(l2, "var(--soil3)")}${band(l2, "url(#pRock)")}<path class="ln" stroke-width=".8" d="${line(l2, X0, X1, 24)}"/><rect x="${X0}" y="${SF}" width="${CO - X0 + 4}" height="9" fill="var(--rule2)"/></g>
+
+<path d="M${X0} 752H560" stroke="var(--ink)" stroke-width="24"/><path d="M${X0} 752H560" stroke="#2b78a8" stroke-width="21"/><path d="M${X0} 747H560" stroke="#fff" stroke-width="3" opacity=".35"/>${range(-1400, 520, 160).map(x => `<rect x="${x}" y="737" width="13" height="30" fill="#1d597f" stroke="var(--ink)"/>`).join("")}
+<ellipse cx="560" cy="752" rx="5" ry="11.500" fill="var(--soil2)" stroke="var(--ink)" stroke-width="1.4"/>
+<path d="M${X0} 694C-300 694 100 688 260 694S480 700 560 696" fill="none" stroke="var(--ink)" stroke-width="7"/><path d="M${X0} 694C-300 694 100 688 260 694S480 700 560 696" fill="none" stroke="#c0392b" stroke-width="4.500"/>
+${lb(330, 790, "Paip utama air", "middle", "lb", "soil2")}${lb(430, 680, "Kabel elektrik", "middle", "lb", "soil1")}
+<path d="M618 ${SF}V772h36V${SF}" fill="var(--soil3)" stroke="var(--ink)" stroke-width="1.6"/><path d="M614 647h44v7h-44z" fill="var(--ink)"/>${range(672, 760, 16).map(y => `<path d="M629 ${y}h14" class="ln" stroke-width="1.5"/>`).join("")}
+<circle cx="636" cy="790" r="24" fill="#4c7a4a" stroke="var(--ink)" stroke-width="1.6"/><circle cx="636" cy="790" r="15" fill="var(--soil3)" stroke="var(--ink)"/><path d="M622.500 796a15 15 0 0 0 27 0z" fill="#2b78a8"/>${lb(668, 806, "Pembetungan", "start", "lb", "soil2")}
+${UT.map(pipe).join("")}${UT.map(hyper).join("")}
+<path class="ln" stroke-width="1.2" d="M962 ${SF}V790${[0, 1, 2, 3].map(i => `M955 ${SF + 9 + i * 43}h7`).join("")}"/>${[1, 2, 3].map(i => lb(950, SF + 14 + i * 43, i + " m", "end", "lb", "soil2")).join("")}
+<g data-i="gpr"><path d="M-22 -9L-52 -52h-12" class="ln" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M-58 -64h18v12h-18z" fill="var(--btn)" stroke="var(--ink)" transform="rotate(-14 -49 -58)"/><rect x="-26" y="-20" width="52" height="15" fill="#d9772b" stroke="var(--ink)" stroke-width="1.4"/><path d="M-14 -20v-9h26v9" fill="var(--metal)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="-18" cy="-4" r="6" fill="var(--ink)"/><circle cx="18" cy="-4" r="6" fill="var(--ink)"/><path data-i="pulse" class="hy" style="stroke-width:1.300" d="M-14 12a18 12 0 0 0 28 0M-22 18a28 19 0 0 0 44 0M-30 24a38 26 0 0 0 60 0"/>${lb(4, -38, "GPR", "middle", "lb", "land")}</g>
+
+<g data-i="swath"><polygon class="bem"/>${"<path class='bem' style='fill:none'/>".repeat(11)}</g><path data-i="dtm" fill="none" stroke="var(--accent)" stroke-width="4"/>
+<path d="${line(bed, CO, X1)}" class="ln" stroke-width="1.6"/>
+<g transform="translate(1112 ${SF})"><path d="M0 -70V${f(bed(1112) - SF)}" stroke="var(--ink)" stroke-width="5"/><path d="M-9 -72h18v92h-18z" fill="#fff" stroke="#13263a"/>${range(-62, 12, 12).map((y, i) => `<path d="M-9 ${y}h${i % 2 ? 8 : 18}" stroke="#13263a" stroke-width="2"/>`).join("")}<path class="tide" d="M13 0l12 -6v12z" fill="var(--accent)"/></g>
+${lb(1112, 564, "Tolok air", "middle", "lw", "sea2")}${lb(1650, 742, "Dasar laut", "middle", "lw", "sea3")}
+<g data-i="boat"><g class="bob" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"><path d="M-6 -58V-108M-14 -96H4" stroke-width="2.500"/><path d="M-16 -108a10 8 0 0 1 20 0z" fill="#d6a62b"/><path d="M-44 -26V-54H18L36 -26z" fill="#fff"/><path d="M-36 -32v-14h16v14zM-14 -32v-14h16v14zM8 -32v-14h7l9 14z" fill="#2f6f97"/><path d="M-76 -26H86L62 12H-62z" fill="#12304a"/><path d="M-69 -15H78.500L74 -8H-66.500z" fill="#fff" stroke="none"/><path d="M36 -30h34M46 -30v-10M60 -30v-10M36 -40h32" fill="none"/><rect x="-10" y="11" width="20" height="9" fill="var(--accent)"/></g>${lb(0, -124, "Bot ukur", "middle", "lb", "sea")}</g>
+<path class="wv" d="M${CO} ${SF}${"q20 -7 40 0t40 0".repeat(28)}"/>
+<path d="M${X0} ${SF}H${CO}" class="ln" stroke-width="1.6"/>
+
+<path class="ob" d="M${eye}L${POL}" style="opacity:.75"/>
+<g transform="translate(${GN})">${legs}<path d="M0 -60v-17" class="ln" stroke-width="5"/><path d="M-21 -80h42v7h-42z" fill="var(--ink)"/><path d="M-21 -80a21 15 0 0 1 42 0z" fill="#fff" stroke="#13263a" stroke-width="1.3"/></g>${lb(GN[0], GN[1] - 106, "Penerima GNSS", "middle", "lb", "hill")}
+<g transform="translate(${PR}) scale(.84)"><path d="M0 0v-66" stroke="#fff" stroke-width="5"/><path d="M0 0v-13M0 -27v-13M0 -54v-12" stroke="#b3262e" stroke-width="5"/><circle cy="-74" r="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/><path d="M0 -80l5.500 9.500h-11z" fill="var(--water)"/></g>${lb(PR[0], PR[1] - 78, "Prisma", "middle", "lb", "hill")}
+<path class="ob go" d="M${eye[0] + 15} ${f(eye[1])}L${tgt[0] - 11} ${f(tgt[1])}" style="stroke-width:2"/>
+<g transform="translate(${TS}) scale(${ts})">${legs}<rect x="-13" y="-67" width="26" height="8" fill="var(--ink)"/><path d="M-17 -67v-34q0 -7 7 -7h20q7 0 7 7v34h-9v-30H-8v30z" fill="#d6a62b" stroke="#13263a" stroke-width="1.3"/><path d="M-10 -108v-7h20v7" class="ln" stroke-width="3"/><rect x="-15" y="-93" width="30" height="14" rx="3" fill="#fff" stroke="#13263a" stroke-width="1.3"/><circle cx="15" cy="-86" r="4.500" fill="#2f6f97" stroke="#13263a"/><rect x="-9" y="-76" width="18" height="8" fill="#12304a"/></g>${lb(TS[0], TS[1] - 122, "Total station", "middle", "lb", "sky")}`;
+
+/* --- pergerakan --- */
+const ORB = [1500, 505, 800, 440], SP = [.2, .4, .62], HUE = y => y < 415 ? "#8c4632" : y < 455 ? "#b98a1e" : "#4c7a4a";
+function makeScene(svg) {
+  svg.innerHTML = DRAW;
+  const at = n => svg.querySelector(`[data-i="${n}"]`), E = {}; ["pole", "beam", "drone", "gpr", "pulse", "dtm", "boat"].forEach(k => E[k] = at(k));
+  at("sats").innerHTML = SP.map(() => `<g>${sat(.95)}</g>`).join(""); at("sigs").innerHTML = SP.map(() => `<path class="sg go"/>`).join("");
+  const sats = [...at("sats").children], sigs = [...at("sigs").children], hy = [...svg.querySelectorAll(".hy[data-x]")], sw = [...at("swath").children], fan = sw.shift();
+  const NP = 90, cloud = at("cloud"); cloud.innerHTML = `<circle r="1.800"/>`.repeat(NP); const pts = [...cloud.children].map(el => ({el, t: -99})); let pi = 0;
+  if (still) pts.forEach((p, i) => { const x = 800 + i * 1.2; p.el.setAttribute("cx", x); p.el.setAttribute("cy", f(hill(x) + (i * 37) % 22)); p.el.setAttribute("fill", HUE(hill(x))); });
+  return t => {
+    E.pole.setAttribute("transform", `rotate(${f(-9 * Math.sin(t / 45))})`);
+    SP.forEach((p, i) => { const a = Math.PI * (1 + ((p + t / 420) % 1)), x = ORB[0] + ORB[2] * Math.cos(a), y = ORB[1] + ORB[3] * Math.sin(a), up = Math.min(1, -Math.sin(a) * 4);
+      sats[i].setAttribute("transform", `translate(${f(x)} ${f(y)}) rotate(${f((a / Math.PI - 1.5) * 50)})`); sats[i].style.opacity = up;
+      sigs[i].setAttribute("d", `M${f(x)} ${f(y + 24)}L${GN[0]} ${GN[1] - 96}`); sigs[i].style.opacity = up * .6; });
+    const dx = 838 + 62 * Math.sin(t / 6), dy = 318 + 4 * Math.sin(t * 1.1);
+    E.drone.setAttribute("transform", `translate(${f(dx)} ${f(dy)}) rotate(${f(3 * Math.cos(t / 6))})`);
+    E.beam.setAttribute("points", `${f(dx)},${f(dy + 11)} ` + range(-44, 44, 8).map(o => `${f(dx + o)},${f(hill(dx + o))}`).join(" "));
+    if (!still) { const p = pts[pi++ % NP], x = dx + 44 * Math.sin(t * 7), y = hill(x) + Math.random() * 20; p.t = t; p.el.setAttribute("cx", f(x)); p.el.setAttribute("cy", f(y)); p.el.setAttribute("fill", HUE(y)); pts.forEach(q => q.el.setAttribute("opacity", Math.max(0, 1 - (t - q.t) / 4).toFixed(2))); }
+    const gx = 790 + 118 * Math.sin(t / 5); E.gpr.setAttribute("transform", `translate(${f(gx)} ${SF - 2})`); E.pulse.style.opacity = .35 + .5 * Math.abs(Math.sin(t * 2.2));
+    hy.forEach(h => h.style.opacity = still ? .8 : Math.max(.12, 1 - Math.abs(gx - h.dataset.x) / 60));
+    const bx = 1345 + 38 * Math.sin(t / 8), z = SF + 20; E.boat.setAttribute("transform", `translate(${f(bx)} ${SF})`);
+    const hit = range(0, 10, 1).map(i => [bx - 112 + 22.4 * i, 0]).map(p => [p[0], bed(p[0])]);
+    fan.setAttribute("points", `${f(bx)},${z} ` + hit.map(p => p.map(f).join(",")).join(" ")); sw.forEach((el, i) => el.setAttribute("d", `M${f(bx)} ${z}L${hit[i].map(f).join(" ")}`));
+    E.dtm.setAttribute("d", line(bed, bx - 112, bx + 112, 8));
+  };
+}
+
+/* --- kamera: titik tumpuan (x, y) dan tinggi paparan h --- */
+const CAM = {
+  semua:{x:1040, y:640, h:400}, astronomi:{x:1070, y:138, h:330}, gnss:{x:604, y:556, h:210}, satelit:{x:1250, y:112, h:250}, lidar:{x:842, y:400, h:270},
+  kadaster:{x:230, y:556, h:225}, stesen:{x:190, y:556, h:205}, utiliti:{x:800, y:720, h:290}, hidrografi:{x:1330, y:678, h:345}
+};
+/* halaman pembuka (skrin lebar): [x, tinggi paparan, kedudukan x di skrin, kedudukan muka bumi di skrin]
+   bidang duduk di sisi dan muka bumi di bawah, supaya langit kekal di belakang logo dan tulisan */
+const OPEN = {semua:[800, 1080, .5, .87], astronomi:[1110, 700, .82, 1.3], gnss:[604, 560, .84, .93], lidar:[842, 600, .84, 1.01], kadaster:[230, 580, .17, .93], utiliti:[800, 700, .83, .74], hidrografi:[1345, 760, .83, .7]};
+function makeView(svg, full) {
+  const draw = makeScene(svg); let c = null, aim = null, name = "semua";
+  const box = n => {
+    const W = svg.clientWidth || innerWidth, H = svg.clientHeight || 300, a = W / H, m = CAM[n], slim = innerWidth < 821; let h = m.h, fx = .73, fy = .5;
+    if (full && slim) { const as = n === "astronomi"; h = Math.max(m.h * (as ? .95 : 1.75) / a, as ? 480 : 620); fx = .5; fy = as ? .14 : .8; }
+    else if (full) { const o = OPEN[n]; h = o[1]; return [o[0] - h * a * o[2], 650 - h * o[3], h * a, h]; }
+    else if (svg.parentNode.classList.contains("home")) { // halaman utama: lukisan memenuhi skrin, bidang di tengah
+      fx = .5;
+      if (n === "semua") { h = Math.min(slim ? 640 : 1000, Math.max(560, 1500 / a)); return [(slim ? 800 : 850) - h * a * fx, 650 - h * .7, h * a, h]; }
+      h *= Math.min(1.7, Math.max(1, 3.4 / a)); if (n === "kadaster" || n === "gnss") fy = .57;
+    }
+    else if (slim) fx = .5;
+    return [m.x - h * a * fx, m.y - h * fy, h * a, h];
+  };
+  const put = () => svg.setAttribute("viewBox", c.map(f).join(" "));
+  const v = {
+    go(n, jump) { name = n; aim = box(n); if (jump || still || !c) { c = aim.slice(); put(); } if (still) draw(3); },
+    fit() { if (c) { aim = box(name); c = aim.slice(); put(); } },
+    step(t, dt, sp) { if (c.some((q, i) => Math.abs(q - aim[i]) > .2)) { const k = 1 - Math.exp(-dt * sp); c = c.map((q, i) => q + (aim[i] - q) * k); put(); } draw(t); }
+  };
+  addEventListener("resize", v.fit); return v;
+}
+const deck = makeView(byId("view"), false), open = makeView(byId("scene"), true);
+document.addEventListener("fp:cam", e => deck.go(e.detail.cam, e.detail.jump));
+let seen = true; new IntersectionObserver(es => seen = es[es.length - 1].isIntersecting).observe(byId("view"));
+
+/* --- halaman pembuka: kamera melawat setiap bidang; pilihan pengguna menghentikan lawatan --- */
+const keys = [...intro.querySelectorAll("[data-f]")], TOUR = ["semua", ...keys.map(b => b.dataset.f)];
+let ti = 0, tour = 0, hideT = 0, last = 0;
+const show = (n, jump) => { open.go(n, jump); keys.forEach(b => b.setAttribute("aria-pressed", b.dataset.f === n)); };
+const next = () => { ti = (ti + 1) % TOUR.length; show(TOUR[ti]); tour = setTimeout(next, 6500); };
+keys.forEach(b => b.addEventListener("click", () => { clearTimeout(tour); show(b.getAttribute("aria-pressed") === "true" ? "semua" : b.dataset.f); }));
+const rest = () => [...document.body.children].filter(el => el !== intro && el.tagName !== "SCRIPT");
+function openIntro() {
+  clearTimeout(hideT); clearTimeout(tour); intro.hidden = false; intro.getBoundingClientRect(); intro.classList.remove("out");
+  document.body.classList.add("intro-on"); rest().forEach(el => el.inert = true);
+  ti = 0; show("semua", true); if (!still) tour = setTimeout(next, 4500);
+  intro.focus({preventScroll: true});
+}
+function enter() {
+  if (intro.classList.contains("out")) return;
+  clearTimeout(tour); intro.classList.add("out"); rest().forEach(el => el.inert = false); document.body.classList.remove("intro-on"); scrollTo(0, 0);
+  document.dispatchEvent(new Event("fp:enter")); hideT = setTimeout(() => intro.hidden = true, still ? 0 : 950);
+}
+byId("enterBtn").addEventListener("click", enter);
+addEventListener("keydown", e => { if (e.key === "Enter" && !intro.hidden && !e.repeat && !e.target.closest("#intro button")) { e.preventDefault(); enter(); } });
+byId("showIntro").addEventListener("click", openIntro);
+function loop(ms) {
+  requestAnimationFrame(loop); const dt = Math.min(.05, (ms - last) / 1000); last = ms;
+  if (!intro.hidden) open.step(ms / 1000, dt, 1.5);
+  if (seen && !document.body.classList.contains("intro-on")) deck.step(ms / 1000, dt, 3.5);
+}
+document.dispatchEvent(new Event("fp:ready"));
+if (!intro.hidden) openIntro();
+if (!still) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
